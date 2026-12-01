@@ -306,6 +306,14 @@ details.primo { margin-top:0; border-top:0; } details.primo summary { padding-to
 .cinque button { min-height:52px; font-size:18px; font-weight:700; padding:0; color:var(--muto); }
 .cinque button.on { background:var(--verde3); border-color:var(--verde); color:var(--verde); }
 .esito { font-size:14px; border-left-width:5px; } .esito b { display:block; font-size:18px; margin-bottom:2px; }
+.voto ul { margin:8px 0 0; padding:0; list-style:none; } .voto li { font-size:13px; line-height:1.35; margin:4px 0; display:flex; gap:8px; }
+.voto .seg { font-weight:700; width:12px; flex:none; text-align:center; color:var(--verde); }
+.voto .vnum { float:right; font-family:var(--tit); font-size:26px; line-height:1; } .voto .vnum small { font-size:13px; color:var(--muto); }
+.voto .dose { font-size:13px; margin:10px 0 0; } .voto .dose b { display:inline; font-size:inherit; margin:0; } .voto .aff { font-size:12px; color:var(--muto); margin-top:10px; line-height:1.4; }
+.voto .aff i { display:inline-block; width:8px; height:8px; border-radius:50%; background:currentColor; opacity:.3; margin-left:3px; } .voto .aff i.on { opacity:1; color:var(--verde); }
+.fonti { padding:4px 16px 12px; } .fonti details { border-top:0; margin-top:0; }
+.fonti ul { margin:6px 0 0; padding-left:18px; } .fonti li { font-size:13px; line-height:1.4; margin:8px 0; color:var(--muto); }
+.fonti li b { color:var(--testo); } .fonti a { color:var(--verde); text-decoration:underline; word-break:break-word; }
 .esito.verde { border-left-color:var(--verde); } .esito.giallo { border-left-color:#f2d14b; } .esito.arancione { border-left-color:var(--arancio); } .esito.rosso { border-left-color:var(--rosso); }
 .sem { font-weight:700; color:var(--testo); } .sem::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:4px; background:var(--verde); }
 .sem.giallo::before { background:#f2d14b; } .sem.arancione::before { background:var(--arancio); } .sem.rosso::before { background:var(--rosso); }
@@ -2085,7 +2093,9 @@ function daOFF(p, cod) {
   const kj = +n["energy-kj_100g"] || +n["energy_100g"] || 0, kcal = n["energy-kcal_100g"] != null && n["energy-kcal_100g"] !== "" ? +n["energy-kcal_100g"] : kj ? Math.round(kj / 4.184) : null;
   const nome = p ? [p.brands ? String(p.brands).split(",")[0].trim() : "", p.product_name_it || p.product_name || ""].filter(Boolean).join(" · ") : "";
   return { codice: cod || (p && p.code) || "", nome, kcal, porz: p ? +p.serving_quantity || null : null,
-    per100: [kcal || 0, g("proteins_100g"), g("carbohydrates_100g"), g("fat_100g"), g("fiber_100g"), mg("calcium_100g"), mg("iron_100g"), mg("magnesium_100g"), mg("potassium_100g"), mg("vitamin-c_100g")] };
+    per100: [kcal || 0, g("proteins_100g"), g("carbohydrates_100g"), g("fat_100g"), g("fiber_100g"), mg("calcium_100g"), mg("iron_100g"), mg("magnesium_100g"), mg("potassium_100g"), mg("vitamin-c_100g")],
+    ext: { zuc: c("sugars_100g"), sat: c("saturated-fat_100g"), sale: c("salt_100g"), nova: p && +p.nova_group || null, fiNo: n["fiber_100g"] == null || n["fiber_100g"] === "" ? 1 : 0 } };
+  function c(k) { return n[k] == null || n[k] === "" ? null : +n[k]; }
 }
 async function cercaCodice(cod) {
   cod = String(cod || "").replace(/\D/g, ""); if (cod.length < 8) { avvisa("Codice non valido"); return; }
@@ -2093,12 +2103,12 @@ async function cercaCodice(cod) {
   const nostro = prodVisibili().find((p) => p[0] === cod); if (nostro) { formAlimento(Object.assign({ trovato: 1 }, prodNostro(nostro))); return; }
   avvisa("Cerco il prodotto…");
   try {
-    const r = await fetch("https://world.openfoodfacts.org/api/v2/product/" + cod + ".json?fields=code,product_name,product_name_it,brands,serving_quantity,nutriments");
+    const r = await fetch("https://world.openfoodfacts.org/api/v2/product/" + cod + ".json?fields=code,product_name,product_name_it,brands,serving_quantity,nutriments,nova_group");
     const j = await r.json(), p = j.product;
     if (!p) { formAlimento({ codice: cod }); avvisa("Questo codice non è nell'archivio: scrivi i valori dell'etichetta"); return; }
     const a = daOFF(p, cod);
     if (a.kcal == null) { formAlimento({ codice: cod, nome: a.nome }); avvisa("Trovato, ma senza valori: copia quelli dell'etichetta"); return; }
-    formAlimento({ codice: cod, trovato: 1, porz: a.porz, per100: a.per100, nome: a.nome });
+    formAlimento({ codice: cod, trovato: 1, porz: a.porz, per100: a.per100, nome: a.nome, ext: a.ext });
   } catch (e) { formAlimento({ codice: cod }); avvisa("Serve la rete per cercare: scrivi i valori a mano"); }
 }
 // ricerca per nome e marca: prima nell'archivio nostro e negli alimenti salvati sul telefono (anche senza rete), poi su Open Food Facts
@@ -2111,7 +2121,7 @@ async function cercaNome(q) {
     b.innerHTML = (trovatiNome.length ? `<div class="card pasto"><ul>` + trovatiNome.map((a, n) => `<li class="sp" onclick="formAlimento(Object.assign({ trovato: 1 }, trovatiNome[${n}]))"><span>${esc(a.nome)}${a.nostro ? '<br><small class="muto">già nel nostro archivio</small>' : ""}</span><b>${Math.round(a.kcal)} kcal / 100 g</b></li>`).join("") + `</ul></div>` : "") + `<p class="muto">${nota}</p>`; };
   mostra([], `Cerco «${esc(q)}» nell'archivio pubblico…`);
   try {
-    const r = await fetch("https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + encodeURIComponent(q) + "&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,product_name_it,brands,serving_quantity,nutriments");
+    const r = await fetch("https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + encodeURIComponent(q) + "&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,product_name_it,brands,serving_quantity,nutriments,nova_group");
     if (!r.ok) throw new Error("occupato");
     const j = await r.json(), visti = qui.map((a) => a.codice).filter(Boolean);
     const altri = (j.products || []).map((p) => daOFF(p)).filter((a) => a.nome && a.kcal != null && !visti.includes(a.codice)).slice(0, 12);
@@ -2123,6 +2133,7 @@ function aggiornaG() {
   const p = bozza.per100, m = $("sostMsg");
   ["aK", "aP", "aC", "aF", "aFi"].forEach((id, n) => (p[n] = Math.max(0, num($(id).value) || 0)));
   sceltaDove();
+  if (perPrep || dove.s === "v") mostraVoto(0);
   if (perPrep) { m.innerHTML = "Scrivi i valori per 100 g dell'etichetta e i grammi che metti nel piatto."; bozza.auto = 0; return; }
   if (dove.s === "v") { m.innerHTML = "Scrivi i valori per 100 g e i grammi che mangi: entra nel conto così com'è."; bozza.auto = 0; return; }
   const i = SEZ[dove.s][1], T = bersaglio();
@@ -2133,6 +2144,7 @@ function aggiornaG() {
     : `Per i <strong>${Math.round(T)} g di ${SEZ[dove.s][2]}</strong> di ${pastoDi(dove.p).nome.toLowerCase()} servono <strong>${it(g)} g</strong> (${macroA(v)}). Se ne mangi una quantità diversa, scrivila: il resto della giornata si ricalcola.`;
   if (g && g <= 700 && !bozza.toccato) $("aG").value = it(g);
   bozza.auto = g;
+  mostraVoto(g && g <= 700 ? g : 0);
 }
 /* v45: un alimento nuovo si mette nella sezione che scegli (proteine, carboidrati, grassi, verdura); l'app consiglia quella
    da cui viene la maggior parte delle sue calorie (sezDi) e la scelta resta salvata con l'alimento (S.alimenti[].s) */
@@ -2145,11 +2157,81 @@ function sceltaDove() {
   const ok = $("aOk"); if (ok) ok.textContent = "Aggiungi a " + nomeDove();
 }
 function mettiDove(s) { dove.s = s; bozza.toccato = 0; vib(); aggiornaG(); }
+
+/* v69: giudizio di un prodotto per la dieta, sotto ogni alimento nuovo (codice a barre, ricerca, valori a mano).
+   Voto 0-10 con le soglie di metodo.md, "Prodotti confezionati" (pratica ragionevole del coach, non uno studio);
+   affidabilità dei dati da origine (archivio nostro o etichetta: alta; Open Food Facts: media), valori mancanti e coerenza calorie-macro.
+   Non dice mai che un prodotto "fa male": dice quanto è comodo per la dieta e come dosarlo. */
+const d1 = (x) => it(Math.round(x * 10) / 10);
+function giudizio(v, ext, orig) {
+  const [k0, P, C, G, fi] = v; if (!k0 && !P && !C && !G) return null;
+  ext = ext || {}; const k = k0 || P * 4 + C * 4 + G * 9, s = sezDi(v), pro = [], contro = [], dati = []; let p = 10;
+  if (s === "v") pro.push("Poche calorie e pochi macro: si usa come la verdura");
+  else if (s === "p") {
+    const q = Math.round((P * 4 / k) * 100), altro = G * 9 >= C * 4 ? "grassi" : "carboidrati";
+    if (q >= 60) pro.push(`Proteina pulita: il ${q}% delle calorie viene dalle proteine`);
+    else if (q >= 40) { p -= 1; pro.push(`Buona fonte di proteine (${q}% delle calorie)`); contro.push(`Porta anche un po' di ${altro}`); }
+    else { p -= 4; contro.push(`Solo il ${q}% delle calorie viene dalle proteine: porta molti ${altro} insieme`); }
+    if (ext.sat != null && G >= 5 && ext.sat / G > 0.5) { p -= 1; contro.push(`Grassi soprattutto saturi (${d1(ext.sat)} g su ${d1(G)})`); }
+  } else if (s === "c") {
+    if (G <= 3) pro.push(`Pochi grassi: ${d1(G)} g per 100 g`);
+    else if (G <= 6) { p -= 1; pro.push(`Grassi contenuti: ${d1(G)} g per 100 g`); }
+    else if (G <= 10) { p -= 2; contro.push(`Grassi un po' alti: ${d1(G)} g per 100 g (il pane ne ha 1-2)`); }
+    else { p -= 4; contro.push(`Tanti grassi per un carboidrato: ${d1(G)} g per 100 g (il pane ne ha 1-2)`); }
+    if (fi >= 6) pro.push(`Tanta fibra (${d1(fi)} g): sazia di più`);
+    else if (fi >= 3) pro.push(`Fibra a posto (${d1(fi)} g)`);
+    else if (!ext.fiNo) { p -= 1; contro.push(`Poca fibra (${d1(fi)} g): sazia meno`); }
+    if (ext.zuc != null) {
+      if (ext.zuc > 15) { p -= 3; contro.push(`Tanti zuccheri (${d1(ext.zuc)} g): è più un dolce, sazia poco`); }
+      else if (ext.zuc > 5) { p -= 1; contro.push(`Un po' di zuccheri (${d1(ext.zuc)} g)`); }
+      else pro.push(`Pochi zuccheri (${d1(ext.zuc)} g)`);
+    }
+  } else {
+    if (C >= 20) { p -= 6; contro.push(`Grassi e carboidrati insieme (${d1(G)} g e ${d1(C)} g): tipo snack, sazia poco per le calorie che porta`); }
+    else if (P * 4 / k >= 0.2) { p -= 3; contro.push(`Ha proteine (${d1(P)} g), ma la maggior parte delle calorie viene dai grassi: conta come grasso, non come proteina`); }
+    else pro.push("È un condimento: si pesa al grammo");
+    if (ext.sat != null && G > 0) { if (ext.sat / G > 0.5) { p -= 3; contro.push(`Grassi soprattutto saturi (${d1(ext.sat)} g su ${d1(G)})`); } else if (ext.sat / G < 0.25) pro.push("Grassi buoni: pochi saturi"); }
+  }
+  if (ext.sale != null && ext.sale > 1.5) { p -= 1; contro.push(`Salato: ${d1(ext.sale)} g di sale per 100 g`); }
+  if (ext.nova === 4) { p -= 1; contro.push("Molto lavorato: sazia meno, pesalo sempre"); }
+  p = Math.max(0, Math.min(10, p));
+  const [voto, col] = p >= 8 ? ["Va bene", "verde"] : p >= 6 ? ["Va bene, pesato", "giallo"] : p >= 4 ? ["Con attenzione", "arancione"] : ["Ogni tanto", "rosso"];
+  let a = orig === "off" ? 2 : 3;                       // affidabilità dei dati: 3 = alta
+  if (orig === "off") dati.push("valori presi dall'archivio pubblico, compilato da volontari: controllali sull'etichetta");
+  else if (orig === "nostro") dati.push("valori dal nostro archivio, copiati dalla confezione");
+  else dati.push("valori scritti da te dall'etichetta");
+  const stima = P * 4 + C * 4 + G * 9 + (fi || 0) * 2;
+  if (k0 && stima && Math.abs(k0 - stima) / k0 > 0.15) { a--; dati.push("le calorie non tornano con i macro: ricontrolla i numeri"); }
+  const mm = (s === "c" ? [ext.fiNo && "fibra", ext.zuc == null && "zuccheri"] : s === "v" ? [] : [ext.sat == null && "grassi saturi"]).filter(Boolean);
+  if (mm.length && orig === "off") { a--; dati.push("mancano " + mm.join(" e ") + ": il voto è meno preciso"); }
+  return { p, voto, col, pro, contro, aff: Math.max(1, a), dati, s };
+}
+// il riquadro del giudizio nel foglio dell'alimento; g = grammi calcolati per la sezione (0 se non c'è un conto)
+function mostraVoto(g) {
+  const b = $("aVoto"); if (!b) return;
+  const v = bozza.per100.slice(0, 5), cambiato = bozza.p0.length && v.some((x, i) => Math.abs(x - (bozza.p0[i] || 0)) > 0.05);
+  const r = giudizio(v, bozza.ext, bozza.orig === "off" && cambiato ? "mano" : bozza.orig);
+  if (!r) { b.innerHTML = ""; return; }
+  const li = (x, seg) => `<li><span class="seg">${seg}</span><span>${x}</span></li>`;
+  let dose = "";
+  if (!perPrep && dove.s !== "v" && r.s !== dove.s && SEZ[r.s]) dose = `<p class="dose"><b>Come dosarlo:</b> è soprattutto ${SEZ[r.s][3]}: mettilo in ${SEZ[r.s][0]} qui sotto e l'app ti dà i grammi giusti.</p>`;
+  else if (!perPrep && g && dove.s !== "v") {
+    const vv = bozza.per100.map((n) => (n * g) / 100), pz = bozza.pz && bozza.pz > 0 ? g / bozza.pz : 0;
+    dose = `<p class="dose"><b>Come dosarlo:</b> ${it(g)} g in ${pastoDi(dove.p).nome.toLowerCase()}${pz ? ` (circa ${pz < 0.75 ? "mezzo pezzo" : pz < 1.25 ? "1 pezzo" : d1(Math.round(pz * 2) / 2) + " pezzi"} da ${it(bozza.pz)} g)` : ""}, ${Math.round(vv[0])} kcal.`;
+    if (dove.s === "c" && vv[3] >= 5) dose += ` Porta ${Math.round(vv[3])} g di grassi: l'app li toglie dai grassi del resto della giornata (meno olio).`;
+    if (r.col === "rosso") dose += " Se lo mangi, una porzione e basta, e lascia che la giornata si ricalcoli.";
+    dose += "</p>";
+  } else if (r.col === "rosso" || r.col === "arancione") dose = `<p class="dose"><b>Come dosarlo:</b> pesalo sempre, una porzione alla volta.</p>`;
+  b.innerHTML = `<div class="card esito voto ${r.col}"><span class="vnum">${r.p}<small>/10</small></span><b>${r.voto}</b><span class="muto">per la tua dieta, come ${SEZ[r.s] ? SEZ[r.s][3] : "verdura"}</span>
+    <ul>${r.pro.map((x) => li(x, "+")).join("")}${r.contro.map((x) => li(x, "−")).join("")}</ul>${dose}
+    <div class="aff">Affidabilità dei dati ${[1, 2, 3].map((n) => `<i class="${n <= r.aff ? "on" : ""}"></i>`).join("")} ${["", "bassa", "media", "alta"][r.aff]}<br>${r.dati.join(" · ")}</div></div>`;
+}
 function formAlimento(a) {
   if (a.s && SEZ[a.s] && !perPrep) dove.s = a.s;          // un alimento già salvato torna nella sezione che avevi scelto
-  bozza = { codice: a.codice || "", per100: (a.per100 || new Array(10).fill(0)).slice(), toccato: 0, auto: 0 }; while (bozza.per100.length < 10) bozza.per100.push(0);
+  bozza = { codice: a.codice || "", per100: (a.per100 || new Array(10).fill(0)).slice(), toccato: 0, auto: 0, ext: a.ext || {}, p0: (a.per100 || []).slice(0, 5), orig: a.orig || (a.nostro ? "nostro" : a.trovato ? "off" : "mano"),
+    pz: a.pz != null ? a.pz : !a.orig && !("s" in a) && (a.trovato || a.nostro) ? a.porz || null : null };   // pz = peso di un pezzo, se si sa while (bozza.per100.length < 10) bozza.per100.push(0);
   const v = bozza.per100, campo = (id, et, val, ph, extra) => `<div><label>${et}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${val ? esc(it(Math.round(val * 10) / 10)) : ""}" placeholder="${ph || "0"}" ${extra || 'oninput="aggiornaG()"'}></div>`;
-  apri(testaFoglio("Un altro alimento") + `<div class="card esito verde" id="sostMsg"></div>` + (a.nostro ? `<p class="muto">Dal nostro archivio.</p>` : a.trovato ? `<p class="muto">Trovato su Open Food Facts: controlla che i valori siano quelli dell'etichetta.</p>` : "") +
+  apri(testaFoglio("Un altro alimento") + `<div id="aVoto"></div><div class="card esito verde" id="sostMsg"></div>` + (a.nostro ? `<p class="muto">Dal nostro archivio.</p>` : a.trovato ? `<p class="muto">Trovato su Open Food Facts: controlla che i valori siano quelli dell'etichetta.</p>` : "") +
     `<label>Nome</label><input id="aNome" value="${esc(a.nome || "")}" placeholder="Es. Philadelphia light" autocomplete="off">` +
     (perPrep ? "" : `<label>Dove lo metti in ${pastoDi(dove.p).nome.toLowerCase()}</label><div class="g2 dove" id="aDove"></div><p class="muto" id="aCons" style="margin:6px 2px 0"></p>`) + `
     ${campo("aG", "Quanti grammi ne mangi", 0, "100", 'oninput="bozza.toccato=1"')}
@@ -2173,7 +2255,7 @@ function confAlimento() {
   else mettiItem(dove.p, dove.s, { x: { nome, per100: p.slice(), codice: bozza.codice || undefined }, g, man: bozza.auto && Math.abs(g - bozza.auto) > 0.5 ? 1 : undefined });
   if ($("aSalva").checked) {
     S.alimenti = (S.alimenti || []).filter((x) => (bozza.codice ? x.codice !== bozza.codice : x.nome.toLowerCase() !== nome.toLowerCase()));
-    S.alimenti.unshift({ nome, per100: p.slice(), porz: g, codice: bozza.codice, s: perPrep ? undefined : dove.s, cat: { p: "prot", c: "carbo", g: "altro" }[perPrep ? sezDi(p) : dove.s] || "altro" }); S.alimenti = S.alimenti.slice(0, 40);
+    S.alimenti.unshift({ nome, per100: p.slice(), porz: g, pz: bozza.pz || undefined, codice: bozza.codice, ext: bozza.ext, orig: bozza.orig, s: perPrep ? undefined : dove.s, cat: { p: "prot", c: "carbo", g: "altro" }[perPrep ? sezDi(p) : dove.s] || "altro" }); S.alimenti = S.alimenti.slice(0, 40);
   }
   if (perPrep) { salva(); editPrep(); avvisa("Aggiunto al piatto"); return; }
   vib(); salva(); chiudi(); tieni(disegna); avvisa("Aggiunto a " + nomeDove());
@@ -2741,6 +2823,7 @@ const GUIDE = [
   ["esercizi", "Esercizi della scheda", "Come si fa ogni esercizio, dove sentirlo, cosa evitare", '<path d="M6 7v10M3 9.5v5M18 7v10M21 9.5v5M6 12h12"/>', "img/es/panca-piana-man-1.jpg"],
   ["sigle", "Sigle e parole", "RIR, superserie, recupero, deload e le altre", '<path d="M4 5h16M4 12h16M4 19h10"/>', "img/allenamento.jpg"],
   ["ormoni", "Energia e ormoni", "Testosterone e fertilità: cosa conta davvero, cosa no", '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', "img/pasti/cen.jpg"],
+  ["confez", "Prodotti confezionati", "Cosa guardare sull'etichetta al supermercato", '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>', "img/rep/pane.jpg"],
   ["cambi", "Sostituzioni", "Cosa mettere al posto di un alimento, e quanti grammi", '<path d="M4 8h13l-3-3M20 16H7l3 3"/>', "img/pasti/prep.jpg"],
 ];
 function vTecnica() {
@@ -2748,6 +2831,7 @@ function vTecnica() {
   if (guida === "esercizi") return vEsercizi();
   if (guida === "sigle") return vSigle();
   if (guida === "cambi") return vCambi();
+  if (guida === "confez") return vConfez();
   if (guida === "ormoni") return vOrmoni();
   if (guida === "addome") return vAddome();
   return `<h1>Guide</h1><p class="muto">Spiegazioni da consultare prima o durante la seduta.</p>` +
@@ -2764,6 +2848,47 @@ function vEsercizi() {
     h += `</ol></div>`;
   }
   return h;
+}
+/* fontiGuida: le fonti in fondo a ogni guida, chiuse in un riquadro che si apre. Ogni voce: [argomento, cosa dicono e quanto è provato, [[testo del link, indirizzo]…]]. */
+const fontiGuida = (v) => `<div class="card fonti"><details><summary>Fonti</summary><ul>${v.map((x) => `<li><b>${x[0]}</b>: ${x[1]}${(x[2] || []).map((l) => ` · <a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join("")}</li>`).join("")}</ul></details></div>`;
+/* v69: guida "Prodotti confezionati", copia in breve di metodo.md, "Prodotti confezionati". Se cambiano le soglie, cambia anche giudizio(). */
+function vConfez() {
+  const lista = (v) => `<div class="card"><ul>${v.map((x) => `<li>${x}</li>`).join("")}</ul></div>`;
+  return testaGuida("Confezionati") + fotoGuida("img/rep/pane.jpg", "Al supermercato", "Piadine, wrap, panini, affettati: cosa guardare") + `
+  <div class="card esito verde"><b>Vanno bene, se li pesi</b>Nessuno di questi prodotti «fa male». Cambiano due cose: quanti <strong>grassi</strong> si portano dietro e quanto ti <strong>saziano</strong>. Pesati, entrano nei numeri come tutto il resto.</div>
+  <h2>Cosa guardare sull'etichetta</h2>
+  <p class="muto">Sempre la colonna <b>per 100 g</b>, non quella per porzione.</p>
+  <h3>Carboidrati: pane, piadine, wrap, panini, gallette</h3>` + lista([
+    "<b>Grassi</b>: fino a 3 g ottimo, fino a 6 g bene, fino a 10 g accettabile. Sopra i 10 g, con attenzione.",
+    "<b>Fibra</b>: 3 g o più, meglio 6. Più fibra, più sazietà.",
+    "<b>Zuccheri</b>: sotto 5 g. Sopra 15 g è un dolce.",
+    "Meglio le versioni <b>integrali</b> o <b>all'olio d'oliva</b> di quelle allo strutto."]) + `
+  <h3>Proteine: affettati, latticini, prodotti proteici</h3>` + lista([
+    "Conta quanta parte delle calorie viene dalle proteine: <b>proteine × 4 ÷ kcal</b>.",
+    "Almeno il <b>40%</b> va bene, dal <b>60%</b> in su è una proteina pulita (bresaola, fesa di tacchino, skyr, fiocchi di latte).",
+    "Sotto il 40% porta troppi grassi o zuccheri insieme: è più un condimento che una proteina."]) + `
+  <h3>Grassi e snack</h3>` + lista([
+    "Meglio i grassi con <b>meno di un quarto di saturi</b> (olio d'oliva, frutta secca).",
+    "Grassi e carboidrati insieme, tipo <b>patatine e snack</b>: saziano poco per le calorie che portano. Ogni tanto, pesati.",
+    "<b>Sale</b> sopra 1,5 g per 100 g: è un prodotto salato."]) + `
+  <h2>Pane, piadina, wrap: il confronto</h2>
+  <div class="card"><table><tr><th>Per 100 g, valori tipici</th><th style="text-align:right">kcal</th><th style="text-align:right">Grassi</th></tr>
+    <tr><td>Pane comune</td><td style="text-align:right">~270</td><td style="text-align:right">1-2 g</td></tr>
+    <tr><td>Panino per hamburger</td><td style="text-align:right">~280</td><td style="text-align:right">4-6 g</td></tr>
+    <tr><td>Wrap o tortilla</td><td style="text-align:right">~300</td><td style="text-align:right">6-8 g</td></tr>
+    <tr><td>Piadina classica</td><td style="text-align:right">~320</td><td style="text-align:right">9-12 g</td></tr></table></div>
+  <p class="muto">Hanno tutti circa 50 g di carboidrati. Per gli stessi carboidrati del pranzo, la piadina porta circa 15 g di grassi in più del pane: ci sta, ma l'app li toglie dall'olio del resto della giornata. Controlla sempre l'etichetta: le marche cambiano molto.</p>
+  <div class="fig"><div><img src="img/rep/pane.jpg" alt=""><b>Prendi senza pensarci</b>Pane di segale o integrale, gallette, pan bauletto integrale, wrap integrali, riso in busta, gnocchi di patate</div><div><img src="img/rep/dolci.jpg" alt=""><b>Con più attenzione</b>Cracker, grissini, taralli, cereali zuccherati, merendine: tanti grassi o zuccheri, saziano poco</div></div>
+  <h2>Il voto dopo la scansione</h2>` + lista([
+    "Quando aggiungi un prodotto (codice a barre, ricerca o valori a mano) l'app gli dà un <b>voto da 0 a 10</b> per la tua dieta, con le regole di questa pagina: <b>Va bene</b> (8-10), <b>Va bene, pesato</b> (6-7), <b>Con attenzione</b> (4-5), <b>Ogni tanto</b> (0-3).",
+    "Sotto il voto trovi i <b>punti a favore e contro</b> e <b>come dosarlo</b>: i grammi per la sezione del pasto, in pezzi quando la confezione dice quanto pesa un pezzo, e i grassi in più che l'app toglie dal resto della giornata.",
+    "<b>Affidabilità dei dati</b>: alta se i valori vengono dalla confezione (nostro archivio o scritti da te), media se vengono dall'archivio pubblico Open Food Facts, più bassa se mancano dei valori o se le calorie non tornano con i macro. In quei casi controlla l'etichetta.",
+    "Se un prodotto lo prendi spesso, mandami la foto dell'etichetta: lo metto nel nostro archivio e il voto diventa sicuro."]) +
+  fontiGuida([
+    ["Prodotti molto lavorati", "in uno studio controllato su 20 persone, lasciate libere di mangiare, con prodotti molto lavorati hanno mangiato circa 500 kcal al giorno in più che con cibi semplici. Ben dimostrato, ma è un solo studio e piccolo; non dice che i prodotti facciano male, dice che se ne mangia di più", [["Hall et al., 2019", "https://pubmed.ncbi.nlm.nih.gov/31105044/"]]],
+    ["Sazietà", "a parità di calorie le patate lesse saziano più di tutto, i prodotti da forno e i dolci poco. Prove limitate: un solo studio classico", [["Holt et al., 1995", "https://researchers.mq.edu.au/en/publications/a-satiety-index-of-common-foods/"]]],
+    ["Zuccheri", "a parità di calorie non cambiano il peso; mangiando a volontà fanno mangiare di più. Ben dimostrato (meta-analisi di 30 studi)", [["Te Morenga et al., 2013", "https://www.bmj.com/content/346/bmj.e7492"]]],
+    ["Soglie dell'etichetta e voto dell'app", "grassi, fibra, zuccheri, quota di proteine e sale: sono pratica ragionevole del coach, non vengono da uno studio. Valori tipici della tabella: medie di composizione, la confezione fa fede"]]);
 }
 /* Guida generale, uguale per chiunque: niente dati personali. Distingue ciò che è ben dimostrato da ciò che è solo ragionevole. */
 function vOrmoni() {
