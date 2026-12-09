@@ -775,6 +775,23 @@ svg.corpo .an { stroke:#FF6B6B; stroke-width:3.2; } svg.corpo .np { fill:#FF6B6B
 #avvio .bollaA { overflow:visible; box-shadow:0 26px 60px rgba(50,30,150,.45); }
 #avvio .bollaA::before, #avvio .bollaA::after { display:none; }
 #avvio .bollaA svg { width:190px; height:190px; }
+/* v70: interruttore "Ho finito questo pasto" e scanner in home */
+button.chiudiP{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:12px 14px}
+button.chiudiP span{display:flex;flex-direction:column;gap:2px;min-width:0}
+button.chiudiP small{color:var(--muto);font-size:13px}
+button.chiudiP .sw{flex:none;width:46px;height:28px;border-radius:14px;background:var(--linea);position:relative;transition:background .2s}
+button.chiudiP .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+button.chiudiP[aria-checked="true"] .sw{background:var(--verde)}
+button.chiudiP[aria-checked="true"] .sw::after{transform:translateX(18px)}
+button.scanH{display:flex;align-items:center;justify-content:center;gap:10px}
+button.scanH svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.g2.doveH button{min-height:50px;font-size:15px}
+/* v71: disegni degli alimenti al posto delle foto */
+.thC { background-color:#EEF3FA; background-size:74%; }
+.vaso .corpo { background-size:58%; }
+.rep.rdis { justify-content:flex-start; align-items:center; text-align:center; gap:2px; padding:10px 6px 9px; min-height:0; background:var(--card2); }
+.rep.rdis .thC { width:52px; height:52px; margin-bottom:5px; }
+.catP .rep.rdis { min-height:0; } .catP .rep.rdis .thC { width:64px; height:64px; }
 </style>
 </head>
 <body>
@@ -1134,7 +1151,7 @@ function vHome() {
         <i class="barra"><i style="width:${Math.min(100, Math.round((T[0] / N.kcal) * 100))}%"></i></i><small>${mila(T[0])} di ${mila(N.kcal)} kcal</small></span></button></div>` +
     (oggiFatta ? `<button class="largo grosso" onclick="riepilogo(${oggiFatta.id})">Seduta di oggi fatta ✓ · vedi il riepilogo</button>` : `<button class="pri largo grosso" onclick="inizia('${k}')">Inizia la seduta ${esc(se.corto)}</button>`) +
     /* 2 · le quattro cose da segnare ogni giorno */
-    `<h2>Da segnare oggi</h2><div class="g2">
+    `<button class="largo scanH" onclick="scanHome()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h3M18 4h3v3M21 17v3h-3M6 20H3v-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg>Scansiona un prodotto</button><h2>Da segnare oggi</h2><div class="g2">
       <button class="dato" onclick="segna('peso')"><span class="riga tra"><small>${R.peso != null ? "Peso di oggi" : m1 ? "Peso · media" : "Peso"}</small>${anello(pes7 / 4, V, Math.min(pes7, 4) + "/4")}</span>
         <b>${R.peso != null ? cnt(R.peso, it(R.peso), 1) : m1 ? cnt(m1.m.toFixed(1), it(m1.m.toFixed(1)), 1) : "–"} <u>kg</u></b>
         <em class="${R.peso == null ? "fai" : ""}">${R.peso == null ? "＋ Segna il peso" : ritmo(d).breve ? ritmo(d).breve : m1 && m0 ? (m1.m - m0.m >= 0 ? "+" : "") + it((m1.m - m0.m).toFixed(2)) + " kg in 7 giorni" : pes7 + (pes7 === 1 ? " pesata" : " pesate") + " su 4 in 7 giorni"}</em></button>
@@ -1523,6 +1540,8 @@ if (!ALIM.passata) ALIM.passata = ["Passata di pomodoro", 100, [30, 1.5, 5, 0.2,
 const ALTRE = { v: ["verdura", "passata"] };
 ["p", "c", "g"].forEach((s) => (ALTRE[s] = [...new Set(MENU.flatMap((p) => (p.sez[s] ? p.sez[s].v : [])))]));
 const spDi = (r) => r.sp || {};
+// v70: pasto chiuso (r.ch = { id: 1 }): quello che c'è è quello che hai mangiato, il resto passa ai pasti dopo
+const chiusoDi = (r, pid) => !!(r.ch && r.ch[pid]) && !spDi(r)[pid];
 const presoDa = (r, pid) => Object.keys(spDi(r)).filter((q) => r.sp[q] === pid);
 // obiettivo di una sezione oggi (T), macro che il piano si aspetta (piano) e alternative (v), contando i pasti spostati qui
 function sezOggi(r, k, pid, s) {
@@ -1553,26 +1572,33 @@ function totali(d) {
 }
 /* Ricalcolo: t = obiettivo di ogni sezione adesso, agg = di quanto è cambiato rispetto al piano, scarto = [p, c, g] che oggi non si recuperano */
 function ricalcolo(d) {
-  const r = recCibo(d), k = modoOn(d) ? 0 : 1, out = { t: {}, agg: {}, scarto: [0, 0, 0], base: {} }, dev = {}, aperti = [];
+  const r = recCibo(d), k = modoOn(d) ? 0 : 1, out = { t: {}, agg: {}, scarto: [0, 0, 0], base: {} }, dev = {}, aperti = [], chiusi = {};
   for (const p of MENU) {
-    dev[p.id] = [0, 0, 0];
+    dev[p.id] = [0, 0, 0]; const chiuso = (chiusi[p.id] = chiusoDi(r, p.id));
     for (const s of ["p", "c", "g", "v"]) {
       const z = sezOggi(r, k, p.id, s), key = p.id + "." + s, vv = slotDi(r, key), T = z.T, a = [0, 0, 0], sc = scDi(r, p.id, s, !k);
       for (const x of vv) { const v = vecA(x); a[0] += v[1]; a[1] += v[2]; a[2] += v[3]; }
       sc.fa.forEach((n, i) => (a[i] += n));                 // v44: il latte spuntato è una scelta della sezione
-      if (T) { if (vv.length || sc.si) { out.t[key] = out.base[key] = T + (sc.fp[SEZ[s][1] - 1] || 0); z.piano.forEach((n, i) => (dev[p.id][i] += a[i] - n - sc.fp[i])); }
+      if (T) { if (vv.length || sc.si || chiuso) { out.t[key] = out.base[key] = chiuso ? a[SEZ[s][1] - 1] || 0 : T + (sc.fp[SEZ[s][1] - 1] || 0); z.piano.forEach((n, i) => (dev[p.id][i] += a[i] - n - sc.fp[i])); }
                else { out.t[key] = out.base[key] = T; aperti.push({ key, p: p.id, s, T, a: 0 }); } }
       else a.forEach((n, i) => (dev[p.id][i] += n - (sc.si ? sc.fp[i] : 0)));        // sezione non prevista oggi: quello che c'è dentro è tutto in più
     }
+    // v70: pasto chiuso: anche le voci fisse non spuntate (tranne la verdura) mancano davvero
+    if (chiuso) for (const { q, f } of fisseDi(r, p.id, !k)) if (!(f[4] && f[4].sc) && ((f[4] && f[4].s) || sezFissa(f)) !== "v" && !(r.f && r.f[q + ":" + f[0]])) [1, 2, 3].forEach((j, n) => (dev[p.id][n] -= f[3][j]));
   }
+  out.dev = dev;
   ["p", "c", "g"].forEach((s, i) => {
     const tot = MENU.reduce((n, p) => n + dev[p.id][i], 0); if (Math.abs(tot) < TOL[i]) return;
     let resto = 0;
     for (const p of MENU) {                               // prima nello stesso pasto
+      if (chiusi[p.id]) continue;
       let sv = dev[p.id][i]; const o = aperti.find((x) => x.p === p.id && x.s === s);
       if (o && sv) { o.a = Math.max(-o.T * GIU[i], Math.min(o.T * SU, -sv)); sv += o.a; }
       resto += sv;
     }
+    // v70: un pasto chiuso divide quello che gli manca (o che avanza) tra i pasti che vengono dopo, in proporzione alle loro sezioni
+    MENU.forEach((p, n) => { if (!chiusi[p.id] || Math.abs(dev[p.id][i]) < 0.5) return;
+      resto -= spalma(aperti.filter((o) => o.s === s && MENU.findIndex((x) => x.id === o.p) > n), -dev[p.id][i], i); });
     // poi nel resto della giornata, una sezione alla volta partendo dalle più grandi: così cambiano pochi numeri, e in modo chiaro
     for (const o of aperti.filter((x) => x.s === s).sort((x, y) => y.T - x.T)) {
       if (Math.abs(resto) < 1) break;
@@ -1583,6 +1609,16 @@ function ricalcolo(d) {
   });
   for (const o of aperti) { out.t[o.key] = Math.max(0, o.T + o.a); if (Math.abs(o.a) >= 1) out.agg[o.key] = o.a; }
   return out;
+}
+// v70: divide q grammi (positivo = da aggiungere) tra le sezioni oo in proporzione al loro obiettivo, nei limiti SU e GIU; torna quello che non ci sta
+function spalma(oo, q, i) {
+  for (let giro = 0; giro < 6 && Math.abs(q) >= 0.5; giro++) {
+    const spazio = (o) => (q > 0 ? o.T * SU - o.a : o.T * GIU[i] + o.a), lib = oo.filter((o) => spazio(o) > 0.01), tot = lib.reduce((n, o) => n + o.T, 0);
+    if (!tot) break; let dato = 0;
+    for (const o of lib) { const x = Math.min(spazio(o), (Math.abs(q) * o.T) / tot); o.a += q > 0 ? x : -x; dato += x; }
+    q += q > 0 ? -dato : dato;
+  }
+  return q;
 }
 // quanto manca a una sezione: l'obiettivo ricalcolato se è vuota, altrimenti quello che resta dopo ciò che c'è già
 function manca(pid, s, R) {
@@ -1647,13 +1683,13 @@ function comePiano(pid, zitto, togli) {
 }
 // tutta la giornata: mette il piano nei pasti dove manca; se c'è già dappertutto, lo toglie da tutti
 function giornoPiano() {
-  const r = recCibo(dC(), true), pp = MENU.filter((p) => p.id !== "int" && !spDi(r)[p.id]), tutti = pp.every((p) => pianoSu(r, p.id));
+  const r = recCibo(dC(), true), pp = MENU.filter((p) => p.id !== "int" && !spDi(r)[p.id] && !chiusoDi(r, p.id)), tutti = pp.every((p) => pianoSu(r, p.id));
   for (const p of pp) { if (tutti) comePiano(p.id, true, true); else if (!pianoSu(r, p.id)) comePiano(p.id, true, false); }
   vib(); salva(); tieni(disegna); avvisa(tutti ? "Giornata svuotata" : "Giornata come da piano");
 }
 // pasto che non si riesce a mangiare: i suoi grammi (sezioni e voci fisse) passano a un altro pasto della giornata
 function spostaPasto(pid) {
-  const r = recCibo(dC()), p = pastoDi(pid), altri = MENU.filter((x) => x.id !== "int" && x.id !== pid && !spDi(r)[x.id]);
+  const r = recCibo(dC()), p = pastoDi(pid), altri = MENU.filter((x) => x.id !== "int" && x.id !== pid && !spDi(r)[x.id] && !chiusoDi(r, x.id));
   apri(testaFoglio("Sposta " + p.nome.toLowerCase()) + `<p class="muto" style="margin:2px 0 4px">Non riesci a mangiarlo? Scegli quando lo recuperi: proteine, carboidrati e grassi di ${p.nome.toLowerCase()} si sommano a quel pasto, con i grammi già calcolati.</p>
     <div class="card pasto"><ul>` + altri.map((x) => `<li class="sp" onclick="confSposta('${pid}','${x.id}')"><span>${x.nome}<br><small class="muto">${x.ora || ""}</small></span><b>›</b></li>`).join("") +
     `</ul></div><button class="largo" onclick="chiudi()">Annulla</button>`, true);
@@ -1669,6 +1705,11 @@ function confSposta(pid, dest) {
 function riportaPasto(pid) {
   const r = recCibo(dC(), true); if (r.sp) { delete r.sp[pid]; if (!Object.keys(r.sp).length) delete r.sp; }
   pastoAperto = pid; vib(); salva(); tieni(disegna); avvisa(pastoDi(pid).nome + " riportata al suo posto");
+}
+function chiudiPasto(pid) {
+  const r = recCibo(dC(), true), su = !chiusoDi(r, pid); r.ch = r.ch || {};
+  if (su) r.ch[pid] = 1; else delete r.ch[pid]; if (!Object.keys(r.ch).length) delete r.ch;
+  vib(); salva(); tieni(disegna); avvisa(su ? "Pasto chiuso: il resto è diviso tra i pasti dopo" : pastoDi(pid).nome + " riaperto");
 }
 function togliVecchio() { const r = recCibo(dC(), true); r.x = {}; r.extra = []; r.q = {}; r.pers = false; salva(); tieni(disegna); }
 
@@ -1714,6 +1755,8 @@ function infoCibo() {
       <li><b>Un alimento che non è in elenco</b>: in ogni sezione tocca "Scegli", poi "Un altro alimento". Con il codice a barre, dall'elenco o a mano: i grammi li calcola l'app.</li>
       <li><b>Un giorno passato</b>: con le frecce ‹ › in alto torni ai giorni prima e segni quello che avevi dimenticato.</li>
       <li><b>Ogni pasto ha proteine, carboidrati, grassi e verdura</b>, anche dove il piano non li prevede: quello che aggiungi lì entra nel conto e l'app lo toglie dal resto della giornata.</li>
+      <li><b>Ho finito questo pasto</b>: in fondo a ogni pasto. Se ne hai mangiato meno (o più) del piano, chiudilo: quello che manca si divide tra i pasti che vengono dopo, un po' per ciascuno. Toccandolo di nuovo si riapre.</li>
+      <li><b>Un prodotto dalla home</b>: "Scansiona un prodotto" legge il codice a barre; poi scegli tu se metterlo in un pasto, nella spesa, in frigo o in dispensa.</li>
       <li><b>Un pasto che salti</b>: in fondo al pasto, "Spostalo a un altro pasto". I suoi grammi si sommano a quello che scegli.</li>
       ${APP.ricorda.map((x) => "<li>" + x + "</li>").join("")}</ul></div><button class="largo" onclick="chiudi()">Chiudi</button>`, true);
 }
@@ -1733,7 +1776,7 @@ const FAMIGLIE = [
   ["Pesce", /pesce|tonno|salmone|merluzzo|nasello|orata|branzino|spada|gamber|polpo|calamar|seppi|sgombro|alici|sardin|platessa|sogliola|trota|cozze|vongole/i],
   ["Proteine in polvere, tofu e seitan", /whey|in polvere|tofu|seitan/i],
   ["Latte, yogurt e formaggi", /latte|yogurt|skyr|ricotta|mozzarella|primo sale|stracchino|crescenza|\bfeta\b|scamorza|provola|parmigiano|grana|burrata|gorgonzola|emmental|asiago|caciotta|pecorino|philadelphia|formagg|trueblend/i],
-  ["Carne", /pollo|tacchino|manzo|vitello|maiale|coniglio|bistecca|hamburger|agnello|salsiccia|macinato/i],
+  ["Carne", /pollo|tacchino|manzo|vitello|maiale|coniglio|bistecca|hamburger|agnello|salsiccia|macinato|\bcarne\b|fettin|polpett|spezzatin/i],
   ["Legumi", /ceci|lenticchie|\bfagioli\b|piselli|\bfave\b|edamame/i],
   ["Patate", /^patat/i],
   ["Pane, gallette e prodotti da forno", /\bpane\b|\bpan\b|pancake|piadina|gallette|fette biscottate|cracker|grissini|taralli|biscott|cornetto|brioche|pizza/i],
@@ -1773,7 +1816,9 @@ function vCibo() {
   const rigaF = (p, f, sel, q) => `<li class="sp ${sel ? "on" : ""}" role="checkbox" aria-checked="${sel}" onclick="spuntaF('${q || p.id}:${f[0]}')"><i class="chk"></i><span>${f[1]}${q && q !== p.id ? ` <small class="muto">· da ${pastoDi(q).nome.toLowerCase()}</small>` : ""}</span><b>${f[2]}</b>${p.id === "int" ? `<button class="info" aria-label="Spiegazione" onclick="event.stopPropagation();infoInt('${f[0]}')">i</button>` : ""}</li>`;
   const pasti = [], fatti = {}, sp = spDi(r);
   for (const p of MENU) {
-    let kc = 0, corpo = "", punti = "", nSez = 0, nOk = 0;
+    let kc = 0, corpo = "", punti = "", nSez = 0, nOk = 0; const chiuso = chiusoDi(r, p.id);
+    if (chiuso) { const m = R.dev[p.id].map((n, i) => (Math.abs(n) >= TOL[i] ? -n : 0)), kk = m[0] * 4 + m[1] * 4 + m[2] * 9, pz = (seg) => m.map((n, i) => (seg * n >= 1 ? ["proteine", "carboidrati", "grassi"][i] + " " + Math.round(Math.abs(n)) + " g" : "")).filter(Boolean).join(", ");
+      corpo += `<div class="card esito verde"><b>Pasto chiuso</b>${pz(1) ? "Mancavano " + pz(1) + ": li ho divisi tra i pasti che vengono dopo." : ""}${pz(-1) ? " Avanzavano " + pz(-1) + ": li ho tolti dai pasti dopo." : ""}${!pz(1) && !pz(-1) ? "Era già nei numeri: nei pasti dopo non cambia niente." : " In tutto circa " + (kk >= 0 ? "" : "−") + Math.round(Math.abs(kk) / 10) * 10 + " kcal. Le grammature sono già aggiornate."}</div>`; }
     // le voci fisse del pasto (latte, verdura…) stanno nella sezione del loro macro prevalente; con un pasto spostato qui, anche le sue
     const fisse = p.id === "int" ? (p.sempre || []).filter((f) => fissaOn(f, on)).map((f) => ({ q: p.id, f })) : fisseDi(r, p.id, on);
     const selF = (x) => !!(r.f && r.f[x.q + ":" + x.f[0]]), sezF = (x) => (x.f[4] && x.f[4].s) || sezFissa(x.f);
@@ -1786,6 +1831,7 @@ function vCibo() {
       const z = sezOggi(r, k, p.id, s), key = p.id + "." + s, vv = slotDi(r, key), base = z.T, fs = fisse.filter((x) => sezF(x) === s);
       // v44: il latte spuntato (voce fissa con sc) riempie la sezione come un alimento scelto
       const sc = scDi(r, p.id, s, on), pieno = vv.length > 0 || sc.si;
+      if (chiuso && !pieno) continue;                     // v70: pasto chiuso: si vede solo quello che hai mangiato
       const Ts = R.t[key] || 0, a = R.agg[key], i = SEZ[s][1], coperto = !pieno && base && Ts < base * 0.15;
       const ric = a ? ` <span class="ric">ricalcolato ${a > 0 ? "+" : "−"}${Math.round(Math.abs(a))}</span>` : "", righeF = fs.filter(selF).map((x) => rigaF(p, x.f, true, x.q)).join("");      // v51: solo quelle messe, le altre si aggiungono da "Nel tuo piano" o con Come da piano
       const hoG = vv.reduce((n, x) => n + (vecA(x)[i] || 0), 0) + (sc.fa[i - 1] || 0);
@@ -1800,23 +1846,24 @@ function vCibo() {
       else if (base) corpo += `<button class="slot snello" onclick="scegliSlot('${p.id}','${s}')"><i class="tg tg-${s}"></i><span><b>Scegli ${SEZ[s][3]}</b>${ric}</span><small>${Math.round(Ts)} g</small><em>›</em></button>` + (righeF ? `<ul class="sottoSlot">${righeF}</ul>` : "");
       else corpo += (righeF ? tit + `<ul>${righeF}</ul>` : "") + `<button class="slot snello fuori" onclick="scegliSlot('${p.id}','${s}')"><i class="tg tg-${s}"></i><span>${s === "v" ? (righeF ? "Altra verdura" : "Aggiungi verdura") : "Aggiungi " + SEZ[s][2]}</span><small>${s === "v" ? "" : "fuori piano"}</small><em>+</em></button>`;
     }
-    if (p.id !== "int" && !sp[p.id] && (Object.keys(p.sez).length || (p.sempre || []).length)) corpo += `<button class="largo sposta" onclick="spostaPasto('${p.id}')">Non riesci a mangiarlo? Spostalo a un altro pasto</button>`;
+    if (p.id !== "int" && !sp[p.id]) corpo += `<button class="largo chiudiP" role="switch" aria-checked="${chiuso}" onclick="chiudiPasto('${p.id}')"><span><b>${chiuso ? "Pasto chiuso" : "Ho finito questo pasto"}</b><small>${chiuso ? "Tocca per riaprirlo" : "Chiudilo: quello che manca va diviso tra i pasti dopo"}</small></span><i class="sw"></i></button>`;
+    if (p.id !== "int" && !sp[p.id] && !chiuso && (Object.keys(p.sez).length || (p.sempre || []).length)) corpo += `<button class="largo sposta" onclick="spostaPasto('${p.id}')">Non riesci a mangiarlo? Spostalo a un altro pasto</button>`;
     // voci libere (pasti fuori casa, in famiglia): si spuntano quando capitano, entrano nel conto e non fanno scattare il ricalcolo
     if ((p.libere || []).length) corpo += `<h3>${p.libereT || "Quando capita"}</h3><ul>` + p.libere.map((f) => { const sel = !!(r.f && r.f[p.id + ":" + f[0]]); if (sel) kc += f[3][0]; return rigaF(p, f, sel); }).join("") + `</ul>`;
-    fatti[p.id] = !!sp[p.id] || (nSez > 0 && nOk === nSez);
+    fatti[p.id] = !!sp[p.id] || chiuso || (nSez > 0 && nOk === nSez);
     pasti.push({ p, kc, corpo, punti });
   }
   if (pastoAperto === undefined) pastoAperto = d < oggi() ? (MENU.find((p) => p.id !== "int" && !fatti[p.id]) || {}).id || null : pastoDelMomento(fatti);
-  const pp = MENU.filter((p) => p.id !== "int" && !spDi(r)[p.id]), tuttoPiano = pp.length > 0 && pp.every((p) => pianoSu(r, p.id));
+  const pp = MENU.filter((p) => p.id !== "int" && !spDi(r)[p.id] && !chiusoDi(r, p.id)), tuttoPiano = pp.length > 0 && pp.every((p) => pianoSu(r, p.id));
   h += `<button class="largo giornoP ${tuttoPiano ? "pri" : ""}" aria-pressed="${tuttoPiano}" onclick="giornoPiano()">${tuttoPiano ? "✓ " : ""}Tutta la giornata come da piano</button>`;
   for (const { p, kc, corpo, punti } of pasti) {
     const foto = FOTO_PASTO.includes(p.id), su = pastoAperto === p.id, ps = pianoSu(r, p.id);
     if (p.id === "int") h += `<h2>Integratori</h2>`;
     h += `<div class="card pasto${su ? " aperto" : ""}${fatti[p.id] ? " fatto" : ""}" id="pasto-${p.id}" data-p="${p.id}">
       <div class="ptesta riga tra ${foto ? "ban" : ""}" role="button" tabindex="0" aria-expanded="${su}" onclick="apriPasto('${p.id}')" ${foto ? `style="background-image:url(img/pasti/${p.id}.jpg)"` : ""}>
-        <div><div class="sopra">${p.ora || ""}</div><div class="nome">${p.nome}</div></div>${punti ? `<span class="tredot" aria-hidden="true">${punti}</span>` : ""}<span class="pillola">${sp[p.id] ? "spostato" : Math.round(kc) + " kcal"}</span><i class="frec"></i></div>
+        <div><div class="sopra">${p.ora || ""}</div><div class="nome">${p.nome}</div></div>${punti ? `<span class="tredot" aria-hidden="true">${punti}</span>` : ""}<span class="pillola">${sp[p.id] ? "spostato" : (chiusoDi(r, p.id) ? "chiuso · " : "") + Math.round(kc) + " kcal"}</span><i class="frec"></i></div>
       <div class="pcorpo"><div>` +
-      (p.id !== "int" && !sp[p.id] ? `<div class="g2 pazioni"><button class="pic ${ps ? "pri" : ""}" aria-pressed="${ps}" onclick="comePiano('${p.id}')">${ps ? "✓ " : ""}Come da piano</button><button class="pic" onclick="prepPasto='${p.id}';apriSub('prep')">Meal prep</button></div>` : "") + corpo +
+      (p.id !== "int" && !sp[p.id] && !chiusoDi(r, p.id) ? `<div class="g2 pazioni"><button class="pic ${ps ? "pri" : ""}" aria-pressed="${ps}" onclick="comePiano('${p.id}')">${ps ? "✓ " : ""}Come da piano</button><button class="pic" onclick="prepPasto='${p.id}';apriSub('prep')">Meal prep</button></div>` : "") + corpo +
       (p.id === "int" ? `<button class="largo" style="margin-top:14px" onclick="apriSub('integ')">Come prenderli e cosa non serve ›</button>` : "") + `</div></div></div>`;
   }
   h += `<p class="muto conta">${APP.notaInt}</p>`;
@@ -1845,6 +1892,115 @@ const FOTO_REP = { mio: "mio", altro: "resto", "Carne": "carne", "Pesce": "pesce
   "Proteine in polvere, tofu e seitan": "polveri", "Legumi": "legumi", "Patate": "patate", "Pane, gallette e prodotti da forno": "pane", "Pasta, riso e cereali": "pasta",
   "Frutta secca e semi": "frutta_secca", "Frutta": "frutta", "Verdura": "verdura", "Olio, olive e condimenti": "olio", "Dolci e creme": "dolci", "Birra e vino": "bevande" };
 const fotoRep = (id, pid) => (id === "piano" ? (FOTO_PASTO.includes(pid) ? "img/pasti/" + pid + ".jpg" : "img/alimentazione.jpg") : FOTO_REP[id] ? "img/rep/" + FOTO_REP[id] + ".jpg" : "");
+/* v71: DISEGNI degli alimenti al posto delle foto (alcune foto per famiglia erano sbagliate: pollo per l'hamburger, verdure per la carne rossa).
+   Ogni disegno è un SVG 64×64 scritto qui; disegnoDi(nome) sceglie quello del singolo alimento dal nome (l'ordine dei controlli conta),
+   poi quello della sua famiglia, poi il piatto. Per un alimento nuovo: una voce in DIS_RE (e se serve un disegno nuovo in DIS). */
+const DIS = {
+  bistecca: '<path d="M14 22c6-10 24-12 34-6 8 5 8 16 2 24-6 9-20 12-30 8-9-4-12-16-6-26z" fill="#C2413B"/><path d="M19 23c6-7 19-9 28-4" fill="none" stroke="#F6D9CC" stroke-width="3.5"/><path d="M22 38c4 1 7 0 9-3M30 45c3 0 6-1 8-3M40 28c2 2 3 4 2 7" fill="none" stroke="#E8857A" stroke-width="2.2"/><circle cx="36" cy="34" r="4.5" fill="#F4EBDD"/>',
+  coscia: '<path d="M28 36L14 50" stroke="#2E2A33" stroke-width="10"/><path d="M28 36L14 50" stroke="#F4EBDD" stroke-width="5"/><circle cx="10" cy="48" r="4.2" fill="#F4EBDD"/><circle cx="16" cy="54" r="4.2" fill="#F4EBDD"/><path d="M40 9c9 0 16 7 16 16 0 9-7 14-14 15l-9 1-7-7 1-9c1-9 5-16 13-16z" fill="#D98C4A"/><path d="M42 15c5 1 8 4 9 9" fill="none" stroke="#F3C08A" stroke-width="2.6"/>',
+  salsiccia: '<path d="M10 42c0-14 12-26 28-28 9-1 16 2 17 7 1 5-3 8-9 9-9 1-15 6-17 14-2 6-6 7-11 6-5-1-8-3-8-8z" fill="#B5523B"/><path d="M22 36c3-6 9-11 17-13" fill="none" stroke="#D9826B" stroke-width="2.4"/><path d="M55 21l4-2M12 50l-3 3" fill="none"/>',
+  pesce: '<path d="M6 32c8-10 20-14 32-10 4 1 8 4 10 7l9-8v22l-9-8c-2 3-6 6-10 7-12 4-24 0-32-10z" fill="#7FB3D5"/><path d="M12 36c8 4 20 4 28 0" fill="none" stroke="#DCEBF5" stroke-width="2.6"/><path d="M23 25c2 4 2 10 0 14" fill="none"/><circle cx="15" cy="30" r="2.3" fill="#2E2A33"/>',
+  gambero: '<path d="M44 14c-14-2-28 8-28 22 0 8 6 14 14 14 6 0 10-4 10-9 0-4-3-7-7-7" fill="none" stroke="#2E2A33" stroke-width="13"/><path d="M44 14c-14-2-28 8-28 22 0 8 6 14 14 14 6 0 10-4 10-9 0-4-3-7-7-7" fill="none" stroke="#F28C6A" stroke-width="8"/><path d="M22 25l5 4M17 36l6 0M23 45l3-4" fill="none" stroke="#C4583D" stroke-width="2"/><path d="M47 12c4-3 8-4 12-3" fill="none"/><circle cx="44" cy="15" r="2" fill="#2E2A33"/>',
+  scatola: '<path d="M12 24v18c0 4 9 7 20 7s20-3 20-7V24" fill="#7FB3D5"/><ellipse cx="32" cy="24" rx="20" ry="7" fill="#D5DAE2"/><ellipse cx="32" cy="24" rx="14" ry="4" fill="none" stroke-width="1.6"/><path d="M21 38c4-3 9-3 13 0l4-3v6l-4-3c-4 3-9 3-13 0z" fill="#fff" stroke-width="1.6"/>',
+  uovo: '<path d="M40 14c-7 0-13 11-13 20 0 8 6 13 13 13s13-5 13-13c0-9-6-20-13-20z" fill="#F3D9B1"/><path d="M26 12c-9 0-16 15-16 26 0 10 7 17 16 17s16-7 16-17c0-11-7-26-16-26z" fill="#FFF8EC"/><path d="M19 24c-2 4-3 8-3 12" fill="none" stroke="#fff" stroke-width="3"/>',
+  fetta: '<circle cx="32" cy="32" r="22" fill="#F6C1BD"/><circle cx="32" cy="32" r="17" fill="#E06C6C" stroke="none"/><path d="M22 28c4-2 8 2 12 0M25 39c3 1 7-1 10 1M38 24c2 1 3 3 3 5" fill="none" stroke="#F7CFCF" stroke-width="2.4"/>',
+  latte: '<rect x="28" y="6" width="8" height="6" rx="1.5" fill="#8EC5FF"/><path d="M20 22l6-10h12l6 10v32H20z" fill="#fff"/><path d="M20 22h24" fill="none"/><path d="M20 34h24v10H20z" fill="#8EC5FF"/>',
+  yogurt: '<path d="M17 22h30l-4 30c0 2-2 4-4 4H25c-2 0-4-2-4-4z" fill="#fff"/><rect x="13" y="16" width="38" height="7" rx="3" fill="#D9B4FF"/><circle cx="32" cy="39" r="6" fill="#F28CA8"/>',
+  formaggio: '<path d="M10 38h44v14H10z" fill="#FFCF4D"/><path d="M10 38L42 18l12 20z" fill="#FFE08A"/><circle cx="22" cy="45" r="2.8" fill="#E0A82E" stroke="none"/><circle cx="40" cy="46" r="3.2" fill="#E0A82E" stroke="none"/><circle cx="40" cy="30" r="2.4" fill="#E9BE4A" stroke="none"/><circle cx="30" cy="34" r="1.8" fill="#E9BE4A" stroke="none"/>',
+  shaker: '<rect x="28" y="5" width="8" height="6" rx="2" fill="#8EC5FF"/><rect x="18" y="11" width="28" height="9" rx="3" fill="#8EC5FF"/><path d="M20 20h24l-3 36H23z" fill="#4A4E6B"/><path d="M23 31h18v11H23z" fill="#fff" stroke-width="1.6"/>',
+  tofu: '<path d="M12 26l20-9 20 9v20l-20 9-20-9z" fill="#FFF6E0"/><path d="M12 26l20 9 20-9M32 35v20" fill="none"/>',
+  fagioli: '<ellipse cx="22" cy="28" rx="11" ry="7.5" transform="rotate(-25 22 28)" fill="#B5523B"/><ellipse cx="42" cy="26" rx="11" ry="7.5" transform="rotate(20 42 26)" fill="#E8C07A"/><ellipse cx="32" cy="43" rx="11" ry="7.5" transform="rotate(-8 32 43)" fill="#8B5E3C"/><path d="M18 26c2-2 5-3 8-3M38 24c3 0 6 1 8 3M28 41c3-1 6-1 8 0" fill="none" stroke="#fff" stroke-width="1.8" opacity=".6"/>',
+  patata: '<path d="M12 34c0-11 9-20 21-20 11 0 19 6 19 15 0 12-11 22-23 22-11 0-17-7-17-17z" fill="#D9A866"/><circle cx="25" cy="28" r="1.8" fill="#8B5E3C" stroke="none"/><circle cx="38" cy="24" r="1.8" fill="#8B5E3C" stroke="none"/><circle cx="34" cy="40" r="1.8" fill="#8B5E3C" stroke="none"/><circle cx="22" cy="40" r="1.6" fill="#8B5E3C" stroke="none"/>',
+  patatine: '<path d="M16 14l4-4 4 4 4-4 4 4 4-4 4 4 4-4 4 4v38l-4 4-4-4-4 4-4-4-4 4-4-4-4 4-4-4z" fill="#F28C38"/><ellipse cx="32" cy="33" rx="10" ry="7" fill="#FFD966"/><path d="M26 32c3-2 8-2 11 1" fill="none" stroke="#E0A82E" stroke-width="1.8"/>',
+  pane: '<path d="M8 34c0-10 11-17 24-17s24 7 24 17v12c0 3-2 5-5 5H13c-3 0-5-2-5-5z" fill="#D99A52"/><path d="M19 27l5 6M30 25l5 6M41 27l5 6" fill="none" stroke="#F3CE96" stroke-width="2.6"/>',
+  cracker: '<rect x="13" y="13" width="38" height="38" rx="5" fill="#E8B866"/><g fill="#B9803A" stroke="none"><circle cx="22" cy="22" r="2"/><circle cx="32" cy="22" r="2"/><circle cx="42" cy="22" r="2"/><circle cx="22" cy="32" r="2"/><circle cx="32" cy="32" r="2"/><circle cx="42" cy="32" r="2"/><circle cx="22" cy="42" r="2"/><circle cx="32" cy="42" r="2"/><circle cx="42" cy="42" r="2"/></g>',
+  pizza: '<path d="M32 57L12 17c12-6 28-6 40 0z" fill="#FFD966"/><path d="M12 17c12-6 28-6 40 0l-2.5 5c-11-5-24-5-35 0z" fill="#D99A52"/><circle cx="28" cy="29" r="4" fill="#D9534F"/><circle cx="37" cy="38" r="3.6" fill="#D9534F"/><circle cx="30" cy="45" r="2.8" fill="#D9534F"/>',
+  pasta: '<path d="M12 31c2-11 10-15 20-15s18 4 20 15z" fill="#F3C969"/><path d="M17 28c3-4 6 0 9-4s6 0 9-4 6 0 9 2M20 22c3-2 6 1 9-1" fill="none" stroke="#C99A2E" stroke-width="2"/><path d="M7 30h50c0 13-11 23-25 23S7 43 7 30z" fill="#8EC5FF"/><path d="M14 36c3 6 9 10 18 10" fill="none" stroke="#C8E2FF" stroke-width="2.6"/>',
+  riso: '<path d="M12 31c2-11 10-15 20-15s18 4 20 15z" fill="#FFFDF6"/><g fill="#E6DCC8" stroke="none"><ellipse cx="24" cy="25" rx="1.6" ry="1"/><ellipse cx="32" cy="21" rx="1.6" ry="1"/><ellipse cx="38" cy="26" rx="1.6" ry="1"/><ellipse cx="29" cy="28" rx="1.6" ry="1"/><ellipse cx="43" cy="29" rx="1.6" ry="1"/></g><path d="M7 30h50c0 13-11 23-25 23S7 43 7 30z" fill="#8EC5FF"/><path d="M14 36c3 6 9 10 18 10" fill="none" stroke="#C8E2FF" stroke-width="2.6"/>',
+  cereali: '<path d="M12 31c2-11 10-15 20-15s18 4 20 15z" fill="#E3C07F"/><g fill="#C99A4E" stroke="none"><circle cx="22" cy="26" r="2.2"/><circle cx="31" cy="21" r="2.2"/><circle cx="40" cy="25" r="2.2"/><circle cx="34" cy="28" r="2"/></g><path d="M44 12l-8 16" fill="none" stroke-width="3"/><path d="M7 30h50c0 13-11 23-25 23S7 43 7 30z" fill="#D9B4FF"/>',
+  mandorla: '<path d="M24 10c9 7 13 18 9 29-2 6-5 10-9 12-4-2-7-6-9-12-4-11 0-22 9-29z" fill="#C68A4E"/><path d="M44 18c7 5 10 14 7 22-2 5-4 8-7 9-3-1-5-4-7-9-3-8 0-17 7-22z" fill="#A86E3A"/><path d="M22 20c-2 6-2 13 0 20M44 26c-1 5-1 10 0 15" fill="none" stroke="#E0B07E" stroke-width="2"/>',
+  barattolo: '<rect x="18" y="11" width="28" height="9" rx="2.5" fill="#D9B4FF"/><rect x="16" y="20" width="32" height="35" rx="6" fill="#C68A4E"/><rect x="21" y="30" width="22" height="14" rx="2" fill="#fff" stroke-width="1.6"/>',
+  miele: '<rect x="18" y="11" width="28" height="9" rx="2.5" fill="#D9B4FF"/><rect x="16" y="20" width="32" height="35" rx="6" fill="#F2B632"/><rect x="21" y="30" width="22" height="14" rx="2" fill="#fff" stroke-width="1.6"/>',
+  marmellata: '<rect x="18" y="11" width="28" height="9" rx="2.5" fill="#D9B4FF"/><rect x="16" y="20" width="32" height="35" rx="6" fill="#C2334D"/><rect x="21" y="30" width="22" height="14" rx="2" fill="#fff" stroke-width="1.6"/>',
+  salsa: '<rect x="18" y="11" width="28" height="9" rx="2.5" fill="#D9B4FF"/><rect x="16" y="20" width="32" height="35" rx="6" fill="#FFF1C4"/><rect x="21" y="30" width="22" height="14" rx="2" fill="#fff" stroke-width="1.6"/>',
+  pesto: '<rect x="18" y="11" width="28" height="9" rx="2.5" fill="#D9B4FF"/><rect x="16" y="20" width="32" height="35" rx="6" fill="#5E9A35"/><rect x="21" y="30" width="22" height="14" rx="2" fill="#fff" stroke-width="1.6"/>',
+  olio: '<rect x="26" y="5" width="12" height="6" rx="2" fill="#6B8E23"/><path d="M27 11h10v8c6 3 9 8 9 14v20c0 2-2 4-4 4H22c-2 0-4-2-4-4V33c0-6 3-11 9-14z" fill="#C9D86B"/><path d="M18 35h28v10H18z" fill="#fff" stroke-width="1.6"/>',
+  burro: '<path d="M10 34l14-10h30l-14 10z" fill="#FFF3B5"/><path d="M10 34h30v13H10z" fill="#FFE27A"/><path d="M40 34l14-10v13L40 47z" fill="#F0CF5A"/>',
+  olive: '<path d="M30 22c4-9 13-13 22-13-2 9-9 15-22 13z" fill="#8DBE5A"/><ellipse cx="24" cy="38" rx="9" ry="12" transform="rotate(-20 24 38)" fill="#7A8B2E"/><ellipse cx="41" cy="36" rx="8.5" ry="11" transform="rotate(15 41 36)" fill="#5E6B22"/><path d="M20 32c0-3 1-5 3-6M38 31c1-2 2-3 4-3" fill="none" stroke="#C5D27A" stroke-width="2"/>',
+  avocado: '<path d="M32 6c-8 0-12 10-14 18-6 6-8 12-8 18 0 9 9 16 22 16s22-7 22-16c0-6-2-12-8-18C44 16 40 6 32 6z" fill="#4E7A2B"/><path d="M32 12c-5 0-8 8-10 14-5 5-6 10-6 15 0 7 7 12 16 12s16-5 16-12c0-5-1-10-6-15-2-6-5-14-10-14z" fill="#D7E89A" stroke="none"/><circle cx="32" cy="40" r="7" fill="#8B5E3C"/>',
+  cioccolato: '<rect x="14" y="9" width="36" height="46" rx="3" fill="#6B3E26"/><path d="M14 24h36M32 9v28" fill="none" stroke="#4A2A18" stroke-width="2"/><path d="M14 37h36v18H14z" fill="#8EC5FF"/><path d="M14 37l6 4 6-4 6 4 6-4 6 4 6-4" fill="none" stroke-width="1.8"/>',
+  biscotto: '<circle cx="32" cy="32" r="21" fill="#D9A866"/><g fill="#5A3420" stroke="none"><circle cx="24" cy="24" r="2.6"/><circle cx="38" cy="22" r="2.2"/><circle cx="40" cy="36" r="2.8"/><circle cx="27" cy="40" r="2.4"/><circle cx="32" cy="31" r="2"/></g>',
+  gelato: '<path d="M21 30l11 27 11-27z" fill="#E8B866"/><path d="M25 36l12 6M27 44l8-6" fill="none" stroke="#B9803A" stroke-width="1.8"/><circle cx="32" cy="23" r="12" fill="#F7B6C8"/><path d="M24 19c2-3 5-4 8-4" fill="none" stroke="#fff" stroke-width="2.4"/>',
+  birra: '<path d="M40 24h6c3 0 4 2 4 4v10c0 2-1 4-4 4h-6" fill="none" stroke-width="3.6"/><path d="M14 18h26v34c0 2-2 4-4 4H18c-2 0-4-2-4-4z" fill="#F2C14E"/><path d="M12 19c0-5 4-8 8-7 2-3 7-4 10-1 4-2 9 0 10 4 3 1 4 2 4 4z" fill="#fff"/><path d="M21 30v18M29 30v18" fill="none" stroke="#FBE08C" stroke-width="2.4"/>',
+  vino: '<path d="M21 16h22c-1 8-5 13-11 13s-10-5-11-13z" fill="#8E2A4A" stroke="none"/><path d="M20 8h24c0 14-4 22-12 22S20 22 20 8z" fill="none"/><path d="M32 30v18M22 55h20" fill="none" stroke-width="3"/>',
+  mela: '<path d="M32 18c-6-4-18-3-20 9-2 10 4 25 12 27 3 1 5-1 8-1s5 2 8 1c8-2 14-17 12-27-2-12-14-13-20-9z" fill="#E0524A"/><path d="M32 18c0-4 1-8 4-10" fill="none"/><path d="M34 13c4-6 10-6 13-4-3 5-8 6-13 4z" fill="#7CB342"/><path d="M19 28c0-3 2-6 5-7" fill="none" stroke="#F4A09A" stroke-width="2.6"/>',
+  banana: '<path d="M9 18c4 22 22 34 46 28l-1 4C28 58 6 42 6 18z" fill="#FFD54F"/><path d="M6 18l1-6 3 1-1 5z" fill="#8B5E3C"/><path d="M13 26c5 11 15 18 29 20" fill="none" stroke="#F2B632" stroke-width="2"/>',
+  arancia: '<circle cx="32" cy="35" r="20" fill="#FFA43A"/><path d="M32 15c2-6 8-8 12-6-2 5-7 7-12 6z" fill="#7CB342"/><g fill="#E8892A" stroke="none"><circle cx="24" cy="30" r="1.2"/><circle cx="38" cy="28" r="1.2"/><circle cx="30" cy="42" r="1.2"/><circle cx="42" cy="40" r="1.2"/></g><path d="M20 30c1-4 4-7 8-8" fill="none" stroke="#FFD08A" stroke-width="2.6"/>',
+  fragola: '<path d="M32 56c-10-6-18-18-16-28 1-6 8-8 16-8s15 2 16 8c2 10-6 22-16 28z" fill="#E53950"/><path d="M20 21l6 2 6-7 6 7 6-2-4 6H24z" fill="#7CB342"/><g fill="#FFE08A" stroke="none"><ellipse cx="26" cy="32" rx="1" ry="1.5"/><ellipse cx="36" cy="31" rx="1" ry="1.5"/><ellipse cx="31" cy="39" rx="1" ry="1.5"/><ellipse cx="24" cy="41" rx="1" ry="1.5"/><ellipse cx="38" cy="41" rx="1" ry="1.5"/><ellipse cx="32" cy="48" rx="1" ry="1.5"/></g>',
+  uva: '<path d="M32 14c0-4 2-7 5-8M33 11c5-4 11-3 13 0-4 3-9 3-13 0z" fill="#7CB342"/><g fill="#8E5BC2"><circle cx="24" cy="22" r="6"/><circle cx="36" cy="21" r="6"/><circle cx="30" cy="32" r="6"/><circle cx="42" cy="31" r="6"/><circle cx="20" cy="33" r="6"/><circle cx="26" cy="43" r="6"/><circle cx="37" cy="42" r="6"/><circle cx="31" cy="52" r="5.5"/></g>',
+  kiwi: '<circle cx="32" cy="32" r="21" fill="#8B6B3A"/><circle cx="32" cy="32" r="17" fill="#9CCC3C" stroke="none"/><circle cx="32" cy="32" r="6" fill="#F4F1D0" stroke="none"/><g fill="#2E2A33" stroke="none"><circle cx="32" cy="21" r="1.3"/><circle cx="41" cy="25" r="1.3"/><circle cx="43" cy="34" r="1.3"/><circle cx="38" cy="42" r="1.3"/><circle cx="28" cy="43" r="1.3"/><circle cx="21" cy="37" r="1.3"/><circle cx="21" cy="27" r="1.3"/></g>',
+  anguria: '<path d="M8 24a24 24 0 0 0 48 0z" fill="#E53950"/><path d="M8 24a24 24 0 0 0 48 0" fill="none" stroke="#4CAF50" stroke-width="6"/><path d="M8 24a24 24 0 0 0 48 0zM8 24h48" fill="none"/><g fill="#2E2A33" stroke="none"><ellipse cx="22" cy="31" rx="1.4" ry="2"/><ellipse cx="32" cy="35" rx="1.4" ry="2"/><ellipse cx="42" cy="31" rx="1.4" ry="2"/><ellipse cx="28" cy="41" rx="1.4" ry="2"/><ellipse cx="37" cy="41" rx="1.4" ry="2"/></g>',
+  pomodoro: '<circle cx="32" cy="36" r="19" fill="#E53935"/><path d="M23 19l9 4 9-4-3 7 7 2-13 1-13-1 7-2z" fill="#4CAF50"/><path d="M20 34c0-4 3-8 7-9" fill="none" stroke="#FF8A80" stroke-width="2.6"/>',
+  carota: '<path d="M46 18c4 4 3 9-1 12L16 54c-2 1-4-1-3-3l23-30c3-4 8-6 10-3z" fill="#FB8C00"/><path d="M28 34l4 2M22 42l4 2M35 26l3 2" fill="none" stroke="#C66900" stroke-width="2"/><path d="M47 18c0-6 2-10 6-12M49 20c4-3 9-4 12-2M45 16c-2-5-1-9 1-11" fill="none" stroke="#43A047" stroke-width="3.6"/>',
+  foglia: '<path d="M32 55c-14 0-22-10-20-22 1-8 6-12 10-12 2-6 8-10 14-8 6-2 12 2 14 8 6 2 10 10 6 20-3 9-12 14-24 14z" fill="#8BC34A"/><path d="M32 53V24M32 34l-8-6M32 43l9-7M32 28l7-5" fill="none" stroke="#DCEDC8" stroke-width="2.2"/>',
+  broccolo: '<path d="M26 36h12l-2 19h-8z" fill="#9CCC65"/><circle cx="21" cy="29" r="9" fill="#43A047"/><circle cx="43" cy="29" r="9" fill="#43A047"/><circle cx="32" cy="20" r="11" fill="#4CAF50"/><circle cx="32" cy="33" r="8" fill="#388E3C"/>',
+  zucchina: '<path d="M11 47c-3-3-1-7 3-10l26-22c4-3 9-2 10 2 1 3 0 6-3 8L21 49c-3 2-7 1-10-2z" fill="#4E8A2E"/><path d="M17 41l24-20" fill="none" stroke="#9CCC65" stroke-width="2.2"/><path d="M49 16l6-5" fill="none" stroke-width="4"/>',
+  peperone: '<path d="M32 20c-6-4-16-2-18 8-2 9 2 20 8 24 3 2 6 0 10 0s7 2 10 0c6-4 10-15 8-24-2-10-12-12-18-8z" fill="#E53935"/><path d="M32 20c0-4 2-8 6-10" fill="none" stroke="#2E7D32" stroke-width="4"/><path d="M32 22v28" fill="none" stroke="#B71C1C" stroke-width="2"/><path d="M20 30c0-3 2-5 4-6" fill="none" stroke="#FF8A80" stroke-width="2.4"/>',
+  melanzana: '<path d="M36 18c-8 2-18 10-22 20-4 9 0 17 8 18 9 1 19-6 23-15 3-7 4-14 0-20z" fill="#6A3D8F"/><path d="M33 16l3-8 5 6 7-1-4 7c-4 3-9 2-11-4z" fill="#4CAF50"/><path d="M22 42c1-5 4-10 9-14" fill="none" stroke="#A879C9" stroke-width="2.4"/>',
+  fungo: '<path d="M25 32h14l-2 19c0 2-2 3-5 3s-5-1-5-3z" fill="#F4EBDD"/><path d="M8 33c0-13 11-21 24-21s24 8 24 21z" fill="#B57A50"/><g fill="#E8CBA8" stroke="none"><circle cx="22" cy="24" r="2.4"/><circle cx="36" cy="20" r="2"/><circle cx="44" cy="27" r="2.2"/></g>',
+  cipolla: '<path d="M32 9c-2 6-6 8-12 14-6 7-6 18 2 24 6 4 14 4 20 0 8-6 8-17 2-24-6-6-10-8-12-14z" fill="#C9A0DC"/><path d="M32 13c-3 10-9 16-9 26M32 13c3 10 9 16 9 26M32 13v35" fill="none" stroke="#9B6FB5" stroke-width="1.8"/><path d="M28 51l-2 5M32 52v5M36 51l2 5" fill="none"/>',
+  piatto: '<path d="M9 10v12c0 3 2 5 4 5v27M13 10v10M17 10v12c0 3-2 5-4 5" fill="none" stroke-width="2.6"/><circle cx="38" cy="33" r="20" fill="#fff"/><circle cx="38" cy="33" r="13" fill="#EEF3FA"/>',
+  cestino: '<path d="M21 28l9-15M43 28l-9-15" fill="none" stroke-width="3"/><path d="M9 28h46l-5 25H14z" fill="#D99A52"/><path d="M8 26h48v6H8z" fill="#B9803A"/><path d="M22 34v15M32 34v15M42 34v15" fill="none" stroke="#B9803A" stroke-width="2.4"/>',
+  codice: '<rect x="9" y="13" width="46" height="38" rx="6" fill="#fff"/><path d="M17 21v22M21 21v22M26 21v22M29 21v22M34 21v22M39 21v22M42 21v22M47 21v22" fill="none" stroke-width="2.2"/>',
+};
+// dal nome al disegno: l'ordine conta (es. "Cioccolato al latte" è un dolce, "Fiocchi di latte" un formaggio, "Burro di arachidi" un barattolo)
+const DIS_RE = [
+  ["birra", /birra/], ["vino", /\bvino\b/], ["shaker", /whey|in polvere|proteic/],
+  ["cioccolato", /cioccolat|nutella|\bcrema\b|cacao/], ["gelato", /\bgelato/], ["miele", /miele/], ["marmellata", /marmellat|confettur/],
+  ["barattolo", /burro di |crema di (arachidi|mandorle|nocciole)/], ["pesto", /pesto/], ["salsa", /maionese|ketchup|salsa|panna|senape/],
+  ["biscotto", /biscott|cornetto|brioche|merendin|torta|crostat|plumcake|wafer|pancake/],
+  ["uovo", /^(albume|uova|uovo)|\buov[ao]\b|albumi/],
+  ["fetta", /prosciutto|bresaola|speck|mortadella|salame|affettat|\bfesa\b|coppa|pancetta/],
+  ["salsiccia", /salsicc|w[uü]rstel|cotechino/],
+  ["scatola", /tonno|sgombro in|in scatola|sardine/],
+  ["gambero", /gamber|scamp|cozze|vongole|polpo|calamar|seppi|totani|mazzancoll/],
+  ["pesce", /pesce|salmone|merluzzo|nasello|orata|branzino|spada|platessa|sogliola|trota|alici|acciugh|baccal|sgombro|sardin|halibut|rombo|dentice/],
+  ["coscia", /pollo|tacchino|coniglio|galletto|faraona|anatra/],
+  ["bistecca", /manzo|vitell|maiale|suino|bistecc|hamburger|burger|agnello|macinat|\bcarne\b|fettin|lonza|arrosto|spezzatin|polpett|filetto|tagliata|bovino|cavallo|scottona|roast/],
+  ["formaggio", /ricotta|mozzarell|formagg|parmigian|grana|\bfeta\b|scamorza|provola|stracchino|crescenza|burrata|gorgonzola|emmental|asiago|caciotta|pecorino|philadelphia|primo sale|fiocchi di latte|cottage|fontina|taleggio|quartirolo|robiola/],
+  ["yogurt", /yogurt|skyr|kefir|budino/], ["latte", /latte|bevanda|drink/],
+  ["tofu", /tofu|seitan|tempeh/],
+  ["fagioli", /ceci|lenticch|\bfagioli\b|piselli|\bfave\b|edamame|legum|lupini|soia\b/],
+  ["patatine", /patatin|chips/], ["patata", /patat/],
+  ["pizza", /pizza/], ["cracker", /cracker|gallett|fette biscottate|grissin|taralli|crostin/],
+  ["pane", /\bpane\b|\bpan\b|piadin|panino|bauletto|toast|focaccia|wrap|tortilla|friselle|bagel/],
+  ["cereali", /avena|muesli|corn ?flakes|cereali|granola|fiocchi/],
+  ["riso", /riso|cous|farro|orzo|quinoa|saraceno|polenta|\bmais\b|bulgur|miglio/],
+  ["pasta", /pasta|gnocchi|tortellin|ravioli|lasagn|spaghett|penne|fusilli|noodle|tagliatell/],
+  ["mandorla", /mandorl|\bnoci\b|nocciol|pistacch|anacard|arachid|\bsemi\b|^semi|frutta secca/],
+  ["olio", /olio/], ["burro", /burro/], ["olive", /oliv/], ["avocado", /avocado/],
+  ["banana", /banan/], ["arancia", /arancia|arance|mandarin|clementin|agrum|limon|pompelm/],
+  ["fragola", /fragol|frutti di bosco|mirtill|lampon|more\b/], ["uva", /\buva\b|uvetta/], ["kiwi", /kiwi/],
+  ["anguria", /anguria|melone/], ["mela", /\bmel[ae]\b|\bper[ae]\b|pesc[ah]e?\b|albicocc|ciliegi|prugn|susin|cachi|fichi|datter|ananas|mango|frutta|succo/],
+  ["pomodoro", /pomodor|passata|pelati/], ["carota", /carot/], ["foglia", /insalat|lattug|rucola|spinac|bietol|verza|valerian|radicchio|cavolo nero|indivia|scarola/],
+  ["broccolo", /broccol|cavolfior|cavolo|cavolini/], ["zucchina", /zucchin|cetriol/], ["peperone", /peperon/], ["melanzana", /melanzan/],
+  ["fungo", /fung|champignon/], ["cipolla", /cipoll|aglio|porro|scalogn/],
+  ["broccolo", /verdur|minestron|grigliat|ortagg|fagiolin|finocch|asparag|carciof|zucca|sedano|contorno/],
+];
+// le famiglie e i reparti che non hanno un nome riconosciuto prendono il disegno della famiglia
+const DIS_FAM = { mio: "codice", altro: "cestino", piano: "piatto", "Carne": "bistecca", "Pesce": "pesce", "Uova": "uovo", "Salumi": "fetta", "Latte, yogurt e formaggi": "formaggio",
+  "Proteine in polvere, tofu e seitan": "shaker", "Legumi": "fagioli", "Patate": "patata", "Pane, gallette e prodotti da forno": "pane", "Pasta, riso e cereali": "pasta",
+  "Frutta secca e semi": "mandorla", "Frutta": "mela", "Verdura": "broccolo", "Olio, olive e condimenti": "olio", "Dolci e creme": "cioccolato", "Birra e vino": "vino", "Altro": "piatto" };
+const urlDis = {};
+function disegno(k) {
+  if (!DIS[k]) k = "piatto";
+  return (urlDis[k] = urlDis[k] || "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2E2A33" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">' + DIS[k] + "</g></svg>") + "')");
+}
+function disegnoDi(nome) {
+  const n = String(nome || "").toLowerCase();
+  for (const [k, re] of DIS_RE) if (re.test(n)) return disegno(k);
+  return disegno(DIS_FAM[famC(nome)] || "piatto");
+}
 const repDi = (v, s) => (v.piano ? ["piano"] : []).concat(v.mio ? ["mio"] : [], [(FAM_SEZ[s] || []).includes(v.fam) ? v.fam : "altro"]);
 // grammi proposti per una voce nella sezione; 0 = troppi o nessuno: li scrivi tu
 function gVoce(v, s, T) {
@@ -1861,7 +2017,7 @@ function rigaV(n) {
 }
 const listaV = (nn) => `<div class="card pasto"><ul>${nn.map(rigaV).join("")}</ul></div>`;
 function scegliSlot(pid, s, rep) {
-  dove = { p: pid, s }; perPrep = false;
+  dove = { p: pid, s }; perPrep = false; daHome = false;
   const p = pastoDi(pid), r = recCibo(dC()), z = Object.assign({}, p.sez[s] || {}, sezOggi(r, modoOn(dC()) ? 0 : 1, pid, s)), vv = slotDi(r, pid + "." + s), parz = vv.some((y) => y.man);
   const T = bersaglioSlot(pid, s), fuori = !z.T && s !== "v"; TV = T || z.T || PREP_T[s] || 10; VS = vociSlot(pid, s);
   const adatte = FAM_SEZ[s] || [], nn = VS.map((v, n) => n);
@@ -1872,7 +2028,7 @@ function scegliSlot(pid, s, rep) {
   const R0 = rep && reps.find((x) => x.id === rep);
   if (!R0) {
     apri(testaFoglio(p.nome + " · " + SEZ[s][2]) + intro + `<input id="cRep" placeholder="Cerca in tutti i reparti…" autocomplete="off" enterkeyhint="search" oninput="cercaRep(this.value)"><div id="rRep"></div>
-      <div class="reparti" id="gRep">` + reps.map((x, n) => `<button class="rep rfoto ${x.id === "piano" ? "piano" : ""}" ${fotoRep(x.id, pid) ? `style="background-image:url(${fotoRep(x.id, pid)})"` : ""} onclick="scegliSlot('${pid}','${s}',${JSON.stringify(x.id).replace(/"/g, "&quot;")})"><b>${x.nome}</b><small>${x.nn.length} ${x.nn.length === 1 ? "scelta" : "scelte"}</small></button>`).join("") + `</div>` + fine, true);
+      <div class="reparti" id="gRep">` + reps.map((x, n) => `<button class="rep rdis ${x.id === "piano" ? "piano" : ""}" onclick="scegliSlot('${pid}','${s}',${JSON.stringify(x.id).replace(/"/g, "&quot;")})"><i class="thC" style="background-image:${disegno(DIS_FAM[x.id] || "piatto")}"></i><b>${x.nome}</b><small>${x.nn.length} ${x.nn.length === 1 ? "scelta" : "scelte"}</small></button>`).join("") + `</div>` + fine, true);
     return;
   }
   const corpo = R0.id === "altro" ? perFamiglia(R0.nn, (n) => VS[n].nome, s).map((g) => titFam(g.f) + listaV(g.el)).join("") : listaV(R0.nn);
@@ -1987,7 +2143,7 @@ function listaPrep(q) {
 }
 function piuIng(i) { const c = RIS[i]; if (!c) return; DP.ing.push(Object.assign({ g: c.g, s: catPrep }, c.it)); editPrep(); }
 function altroPrep() {
-  perPrep = true;
+  perPrep = true; daHome = false;
   apri(testaFoglio("Un altro ingrediente") + `<p class="muto">Per un alimento che l'app non conosce ancora: resta poi tra i tuoi alimenti.</p>
     <button class="pri largo" onclick="scansiona()">Scansiona il codice a barre</button>
     <label>Oppure scrivi il numero sotto il codice a barre</label>
@@ -2061,18 +2217,22 @@ const CAT = { carbo: "Carboidrato", prot: "Proteina", legumi: "Legumi", altro: "
 const nomeDove = () => pastoDi(dove.p).nome.toLowerCase() + ", " + SEZ[dove.s][2];
 const bersaglio = () => { const T = manca(dove.p, dove.s); return T || (pastoDi(dove.p).sez[dove.s] || { t: [0] }).t[0] || PREP_T[dove.s] || 0; };
 function aggiungiCibo(pid, s) {
-  if (pid) { dove = { p: pid, s }; perPrep = false; } else if (perPrep) { editPrep(); return; }
-  apri(testaFoglio("Alimento nuovo") + `<p class="muto">Entra in <b>${nomeDove()}</b>. ${dove.s === "v" ? "Scrivi tu i grammi che mangi." : `L'app calcola i grammi che servono per i ${Math.round(bersaglio())} g di ${SEZ[dove.s][2]} di questa sezione.`} Lo trovi poi sempre nel reparto «I tuoi prodotti».</p>
+  if (pid) { dove = { p: pid, s }; perPrep = false; daHome = false; } else if (perPrep) { editPrep(); return; }
+  apri(testaFoglio(daHome ? "Un prodotto" : "Alimento nuovo") + (daHome ? `<p class="muto">Leggi il codice, scrivi quanti grammi (o lascia la porzione) e poi scegli tu dove metterlo: in un pasto di oggi, nella lista della spesa, in frigo o in dispensa.</p>`
+      : `<p class="muto">Entra in <b>${nomeDove()}</b>. ${dove.s === "v" ? "Scrivi tu i grammi che mangi." : `L'app calcola i grammi che servono per i ${Math.round(bersaglio())} g di ${SEZ[dove.s][2]} di questa sezione.`} Lo trovi poi sempre nel reparto «I tuoi prodotti».</p>`) + `
     <button class="pri largo" onclick="scansiona()">Scansiona il codice a barre</button>
     <label>Oppure scrivi il numero sotto il codice a barre</label>
     <div class="riga"><input id="cCod" inputmode="numeric" placeholder="8001234567890" autocomplete="off"><button onclick="cercaCodice($('cCod').value)">Cerca</button></div>
     <label>Oppure cerca per nome e marca</label>
     <div class="riga"><input id="cNome" placeholder="patatine, yogurt, la marca…" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')cercaNome(this.value)"><button onclick="cercaNome($('cNome').value)">Cerca</button></div><div id="rNome"></div>
     <button class="largo" onclick="formAlimento({})">Scrivi i valori a mano</button>
-    <button class="largo" onclick="scegliSlot(dove.p,dove.s)">‹ Tutti i reparti</button>`, true);
+    ${daHome ? `<button class="largo" onclick="chiudi()">Chiudi</button>` : `<button class="largo" onclick="scegliSlot(dove.p,dove.s)">‹ Tutti i reparti</button>`}`, true);
+}
+// v70: lo scanner dalla home: apre subito la fotocamera; dopo, il prodotto lo metti dove vuoi tu (homeDove)
+function scanHome() { daHome = true; perPrep = false; dove = { p: momentoOra(), s: null }; scansiona();
 }
 async function scansiona() {
-  if (!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { avvisa("Questo browser non legge i codici: scrivi il numero"); return; }
+  if (!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { if (daHome && !perPrep) aggiungiCibo(); avvisa("Questo browser non legge i codici: scrivi il numero"); return; }
   apri(testaFoglio("Inquadra il codice a barre") + `<video id="cam" playsinline muted></video>
     <p class="muto">Tieni il codice ben illuminato, a 10-15 cm dalla fotocamera.</p><button class="largo" onclick="aggiungiCibo()">Annulla</button>`, true);
   try {
@@ -2133,6 +2293,7 @@ function aggiornaG() {
   const p = bozza.per100, m = $("sostMsg");
   ["aK", "aP", "aC", "aF", "aFi"].forEach((id, n) => (p[n] = Math.max(0, num($(id).value) || 0)));
   sceltaDove();
+  if (daHome && !perPrep) { m.innerHTML = "Scrivi quanti grammi ne mangi, o lascia la porzione. Poi scegli qui sotto dove metterlo."; bozza.auto = 0; mostraVoto(0); return; }
   if (perPrep || dove.s === "v") mostraVoto(0);
   if (perPrep) { m.innerHTML = "Scrivi i valori per 100 g dell'etichetta e i grammi che metti nel piatto."; bozza.auto = 0; return; }
   if (dove.s === "v") { m.innerHTML = "Scrivi i valori per 100 g e i grammi che mangi: entra nel conto così com'è."; bozza.auto = 0; return; }
@@ -2213,9 +2374,10 @@ function mostraVoto(g) {
   const r = giudizio(v, bozza.ext, bozza.orig === "off" && cambiato ? "mano" : bozza.orig);
   if (!r) { b.innerHTML = ""; return; }
   const li = (x, seg) => `<li><span class="seg">${seg}</span><span>${x}</span></li>`;
-  let dose = "";
-  if (!perPrep && dove.s !== "v" && r.s !== dove.s && SEZ[r.s]) dose = `<p class="dose"><b>Come dosarlo:</b> è soprattutto ${SEZ[r.s][3]}: mettilo in ${SEZ[r.s][0]} qui sotto e l'app ti dà i grammi giusti.</p>`;
-  else if (!perPrep && g && dove.s !== "v") {
+  let dose = ""; const lib = perPrep || daHome;
+  if (daHome && !perPrep && SEZ[r.s]) dose = `<p class="dose"><b>Come dosarlo:</b> se lo metti in un pasto, va in ${SEZ[r.s][0]}${r.col === "rosso" || r.col === "arancione" ? ", una porzione alla volta e pesato" : ""}.</p>`;
+  else if (!lib && dove.s !== "v" && r.s !== dove.s && SEZ[r.s]) dose = `<p class="dose"><b>Come dosarlo:</b> è soprattutto ${SEZ[r.s][3]}: mettilo in ${SEZ[r.s][0]} qui sotto e l'app ti dà i grammi giusti.</p>`;
+  else if (!lib && g && dove.s !== "v") {
     const vv = bozza.per100.map((n) => (n * g) / 100), pz = bozza.pz && bozza.pz > 0 ? g / bozza.pz : 0;
     dose = `<p class="dose"><b>Come dosarlo:</b> ${it(g)} g in ${pastoDi(dove.p).nome.toLowerCase()}${pz ? ` (circa ${pz < 0.75 ? "mezzo pezzo" : pz < 1.25 ? "1 pezzo" : d1(Math.round(pz * 2) / 2) + " pezzi"} da ${it(bozza.pz)} g)` : ""}, ${Math.round(vv[0])} kcal.`;
     if (dove.s === "c" && vv[3] >= 5) dose += ` Porta ${Math.round(vv[3])} g di grassi: l'app li toglie dai grassi del resto della giornata (meno olio).`;
@@ -2233,30 +2395,71 @@ function formAlimento(a) {
   const v = bozza.per100, campo = (id, et, val, ph, extra) => `<div><label>${et}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${val ? esc(it(Math.round(val * 10) / 10)) : ""}" placeholder="${ph || "0"}" ${extra || 'oninput="aggiornaG()"'}></div>`;
   apri(testaFoglio("Un altro alimento") + `<div id="aVoto"></div><div class="card esito verde" id="sostMsg"></div>` + (a.nostro ? `<p class="muto">Dal nostro archivio.</p>` : a.trovato ? `<p class="muto">Trovato su Open Food Facts: controlla che i valori siano quelli dell'etichetta.</p>` : "") +
     `<label>Nome</label><input id="aNome" value="${esc(a.nome || "")}" placeholder="Es. Philadelphia light" autocomplete="off">` +
-    (perPrep ? "" : `<label>Dove lo metti in ${pastoDi(dove.p).nome.toLowerCase()}</label><div class="g2 dove" id="aDove"></div><p class="muto" id="aCons" style="margin:6px 2px 0"></p>`) + `
+    (perPrep || daHome ? "" : `<label>Dove lo metti in ${pastoDi(dove.p).nome.toLowerCase()}</label><div class="g2 dove" id="aDove"></div><p class="muto" id="aCons" style="margin:6px 2px 0"></p>`) + `
     ${campo("aG", "Quanti grammi ne mangi", 0, "100", 'oninput="bozza.toccato=1"')}
     <h2>Valori per 100 g, dall'etichetta</h2>
     <div class="g2">${campo("aK", "Calorie (kcal)", v[0])}${campo("aP", "Proteine (g)", v[1])}${campo("aC", "Carboidrati (g)", v[2])}${campo("aF", "Grassi (g)", v[3])}</div>
     ${campo("aFi", "Fibra (g), se c'è", v[4])}
     <p class="muto">Se conosci solo i valori della porzione intera (una pizza, un piatto al ristorante), scrivi quelli e metti 100 nei grammi.</p>
     <label class="riga" style="gap:10px;color:var(--testo)"><input type="checkbox" id="aSalva" ${a.base ? "" : "checked"} style="width:24px;min-height:24px;flex:none"> Tienilo tra i miei alimenti</label>
-    <button class="pri largo" id="aOk" onclick="confAlimento()">${perPrep ? "Aggiungi al piatto" : "Aggiungi a " + nomeDove()}</button><button class="largo" onclick="aggiungiCibo()">Indietro</button>`, true);
+    ${daHome && !perPrep ? `<h2>Dove lo metti?</h2><div class="g2 doveH"><button class="pri" onclick="homeDove('cibo')">In un pasto di oggi</button><button onclick="homeDove('spesa')">Nella lista della spesa</button>
+      <button onclick="homeDove('f')">In frigo</button><button onclick="homeDove('c')">In congelatore</button><button onclick="homeDove('p')">In dispensa</button><button onclick="homeDove('mio')">Solo tra i miei prodotti</button></div>`
+      : `<button class="pri largo" id="aOk" onclick="confAlimento()">${perPrep ? "Aggiungi al piatto" : "Aggiungi a " + nomeDove()}</button>`}<button class="largo" onclick="aggiungiCibo()">Indietro</button>`, true);
   aggiornaG();
   if (!bozza.auto && a.porz) $("aG").value = it(a.porz);
+  else if (daHome && !perPrep && !$("aG").value) $("aG").value = "100";
 }
-function confAlimento() {
+// legge il foglio dell'alimento: nome, grammi e valori per 100 g (null se manca qualcosa, e lo dice)
+function leggiAlimento() {
   const nome = $("aNome").value.trim(), g = num($("aG").value), p = bozza.per100;
-  if (!nome) { avvisa("Scrivi il nome"); return; }
-  if (!g || g <= 0) { avvisa("Scrivi quanti grammi"); return; }
+  if (!nome) { avvisa("Scrivi il nome"); return null; }
+  if (!g || g <= 0) { avvisa("Scrivi quanti grammi"); return null; }
   ["aK", "aP", "aC", "aF", "aFi"].forEach((id, i) => (p[i] = Math.max(0, num($(id).value) || 0)));
   if (!p[0]) p[0] = Math.round(p[1] * 4 + p[2] * 4 + p[3] * 9);          // calorie mancanti: le ricava dai macro
-  if (!p[0]) { avvisa("Scrivi almeno le calorie"); return; }
+  if (!p[0]) { avvisa("Scrivi almeno le calorie"); return null; }
+  return { nome, g, p };
+}
+// lo tiene tra i tuoi alimenti (reparto «I tuoi prodotti»); s = sezione in cui l'hai messo, se c'è
+function tieniAlimento(nome, g, p, s) {
+  S.alimenti = (S.alimenti || []).filter((x) => (bozza.codice ? x.codice !== bozza.codice : x.nome.toLowerCase() !== nome.toLowerCase()));
+  S.alimenti.unshift({ nome, per100: p.slice(), porz: g, pz: bozza.pz || undefined, codice: bozza.codice, ext: bozza.ext, orig: bozza.orig, s, cat: { p: "prot", c: "carbo", g: "altro" }[s || sezDi(p)] || "altro" }); S.alimenti = S.alimenti.slice(0, 40);
+}
+// v70: dalla home il prodotto va dove scegli: un pasto di oggi (homeCibo), la lista della spesa, frigo, congelatore, dispensa o solo tra i tuoi prodotti
+function homeDove(dest) {
+  const a = leggiAlimento(); if (!a) return;
+  Object.assign(bozza, a, { tieni: $("aSalva").checked });
+  if (dest === "cibo") { if (!dove.s) dove.s = sezDi(a.p); homeCibo(); return; }
+  if (bozza.tieni || dest === "mio") tieniAlimento(a.nome, a.g, a.p, dove.s || undefined);
+  const qq = bozza.toccato ? { q: a.g, u: "g" } : {}, k = a.nome.toLowerCase();
+  if (dest === "spesa") { const L = listaS(); if (!L.some((x) => !x.x && x.n.toLowerCase() === k)) L.push(Object.assign({ n: a.nome }, qq)); }
+  else if (dest !== "mio") { const C = casaL(), c = C.find((x) => x.d === dest && x.n.toLowerCase() === k);
+    if (c) { c.st = 0; c.k = 0; Object.assign(c, qq); } else C.push(Object.assign({ n: a.nome, d: dest, st: 0 }, qq, dest === "c" ? { cg: oggi() } : {})); }
+  vib(); salva(); chiudi(); tieni(disegna);
+  avvisa(dest === "mio" ? "Salvato tra i tuoi prodotti" : dest === "spesa" ? "Aggiunto alla lista della spesa" : "Aggiunto " + idDove[dest]);
+}
+function corpoHomeCibo() {
+  const r = recCibo(dC()), pp = MENU.filter((p) => p.id !== "int" && !spDi(r)[p.id]), cons = sezDi(bozza.p), v = bozza.p.map((n) => (n * bozza.g) / 100);
+  if (!pp.some((p) => p.id === dove.p)) dove.p = pp[0].id;
+  return testaFoglio("In quale pasto") + `<p class="muto"><b style="color:var(--testo)">${esc(bozza.nome)}</b> · ${it(bozza.g)} g · ${macroA(v)}</p>
+    <label>Pasto di oggi</label><div class="chips">${pp.map((p) => `<button class="chip ${dove.p === p.id ? "ok" : ""}" onclick="dove.p='${p.id}';rifaiHC()">${p.nome}${chiusoDi(r, p.id) ? " · chiuso" : ""}</button>`).join("")}</div>
+    <label>Sezione</label><div class="g2 dove">${["p", "c", "g", "v"].map((s) => `<button class="${dove.s === s ? "pri" : ""}" onclick="dove.s='${s}';rifaiHC()"><i class="tg tg-${s}"></i>${SEZ[s][0]}${s === cons ? '<small class="cons">consigliato</small>' : ""}</button>`).join("")}</div>
+    <p class="muto" style="margin-top:8px">Entra con i grammi che hai scritto: il resto della giornata si ricalcola.</p>
+    <button class="pri largo grosso" onclick="homeInCibo()">Aggiungi a ${nomeDove()}</button><button class="largo" onclick="tornaForm()">Indietro</button>`;
+}
+function homeCibo() { apri(corpoHomeCibo(), true); }
+function rifaiHC() { vib(); tieniFoglio(() => ($("foglio").innerHTML = corpoHomeCibo())); }
+function tornaForm() { formAlimento({ codice: bozza.codice, per100: bozza.p, nome: bozza.nome, ext: bozza.ext, orig: bozza.orig, pz: bozza.pz, porz: bozza.g, s: dove.s, base: !bozza.tieni }); }
+function homeInCibo() {
+  const r = recCibo(dC(), true), key = dove.p + "." + dove.s; r.s = r.s || {};
+  r.s[key] = slotDi(r, key).concat([{ x: { nome: bozza.nome, per100: bozza.p.slice(), codice: bozza.codice || undefined }, g: bozza.g, man: 1 }]);
+  if (bozza.tieni) tieniAlimento(bozza.nome, bozza.g, bozza.p, dove.s);
+  vib(); salva(); chiudi(); tieni(disegna); avvisa("Aggiunto a " + nomeDove());
+}
+function confAlimento() {
+  const A = leggiAlimento(); if (!A) return; const { nome, g, p } = A;
   if (perPrep) DP.ing.push({ x: { nome, per100: p.slice() }, g, s: catPrep || undefined });
   else mettiItem(dove.p, dove.s, { x: { nome, per100: p.slice(), codice: bozza.codice || undefined }, g, man: bozza.auto && Math.abs(g - bozza.auto) > 0.5 ? 1 : undefined });
-  if ($("aSalva").checked) {
-    S.alimenti = (S.alimenti || []).filter((x) => (bozza.codice ? x.codice !== bozza.codice : x.nome.toLowerCase() !== nome.toLowerCase()));
-    S.alimenti.unshift({ nome, per100: p.slice(), porz: g, pz: bozza.pz || undefined, codice: bozza.codice, ext: bozza.ext, orig: bozza.orig, s: perPrep ? undefined : dove.s, cat: { p: "prot", c: "carbo", g: "altro" }[perPrep ? sezDi(p) : dove.s] || "altro" }); S.alimenti = S.alimenti.slice(0, 40);
-  }
+  if ($("aSalva").checked) tieniAlimento(nome, g, p, perPrep ? undefined : dove.s);
   if (perPrep) { salva(); editPrep(); avvisa("Aggiunto al piatto"); return; }
   vib(); salva(); chiudi(); tieni(disegna); avvisa("Aggiunto a " + nomeDove());
 }
@@ -3048,6 +3251,7 @@ function testoCoach(da) {
       for (const p of MENU) { const vv = ["p", "c", "g", "v"].flatMap((z) => slotDi(S.cibo[d], p.id + "." + z)); if (vv.length) sc.push(p.nome + ": " + vv.map((y) => nomeA(y).split(",")[0].split(" (")[0] + " " + qtaA(y) + (y.x ? "*" : "")).join(", "));
         for (const y of vv) if (y.x) fuori.push(y.x.nome + " " + qtaA(y) + " (" + Math.round(vecA(y)[0]) + " kcal, " + p.nome.toLowerCase() + ")"); }
       for (const q in S.cibo[d].sp || {}) sc.push(pastoDi(q).nome + ": spostata a " + pastoDi(S.cibo[d].sp[q]).nome.toLowerCase());
+      for (const q in S.cibo[d].ch || {}) if (!(S.cibo[d].sp || {})[q]) sc.push(pastoDi(q).nome + ": chiuso, il resto diviso tra i pasti dopo");
       if (sc.length) t += "  scelte: " + sc.join("; ") + "\n";
       if (fuori.length) t += "  fuori piano: " + fuori.join("; ") + "\n";
       if ((S.cibo[d].extra || []).length) t += `  fuori piano: ${S.cibo[d].extra.map((e) => e.nome + " " + e.q + " (" + Math.round(e.v[0]) + " kcal" + (PASTI.some((p) => p.id === e.pasto) ? ", " + PASTI.find((p) => p.id === e.pasto).nome.toLowerCase() : "") + (e.sost ? ", al posto di " + e.sost : "") + ")").join("; ")}\n`; }
@@ -3475,6 +3679,7 @@ function infoEs(id) {
    Lo scanner usa la fotocamera e il lettore di codici del browser (BarcodeDetector, presente in Chrome su Android);
    i valori arrivano da Open Food Facts, a cui si manda solo il codice a barre.
    Gli aggiunti del giorno stanno in S.cibo[giorno].extra, gli alimenti da riusare in S.alimenti. */
+let daHome = false;      // v70: alimento aperto dallo scanner della home, senza un pasto di partenza
 let bozza = null, flusso = null, tScan = null, dove = { p: "pra", s: "p" };      // dove: pasto e sezione in cui entra l'alimento che si sta aggiungendo
 function fermaCamera() { clearInterval(tScan); tScan = null; if (flusso) { flusso.getTracks().forEach((t) => t.stop()); flusso = null; } }
 const testaFoglio = (t) => `<div class="riga tra"><div class="nome" style="font-size:21px">${t}</div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>`;
@@ -3827,8 +4032,8 @@ const CORSIE = ["Frutta", "Verdura", "Patate", "Pane, gallette e prodotti da for
 const famC = (n) => { const f = famiglia(n); return f !== "Altro" ? f : famiglia(n.replace(/e$/i, "a").replace(/i$/i, "o")); };
 const corsia = (n) => CORSIE.indexOf(famC(n));
 const luogoDi = (n) => (FAM_AUTO_FRIGO.includes(famC(n)) ? "f" : "p");
-const fotoC = (n) => fotoRep(famC(n)) || fotoRep("altro");
-const thC = (n) => `<i class="thC" style="background-image:url(${fotoC(n)})"></i>`;
+const fotoC = (n) => disegnoDi(n);      // v71: disegni, non foto
+const thC = (n) => `<i class="thC" style="background-image:${fotoC(n)}"></i>`;
 const maiusc = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const giorniA = (d) => giornoN(d) - giornoN(oggi());
 const prestoC = (x) => !!x.sc && x.st < 2 && x.d !== "c" && giorniA(x.sc) <= 2;
@@ -3890,7 +4095,7 @@ function vSpesa() {
 }
 
 /* ---- gli alimenti del piano, divisi per categoria: un riquadro "Dal tuo piano" → quattro categorie → gli alimenti, che si toccano e vanno dove serve ---- */
-const CAT_P = [["p", "Proteine", "carne"], ["c", "Carboidrati", "pasta"], ["g", "Grassi", "olio"], ["v", "Verdura e altro", "verdura"]];
+const CAT_P = [["p", "Proteine", "coscia"], ["c", "Carboidrati", "pasta"], ["g", "Grassi", "olio"], ["v", "Verdura e altro", "broccolo"]];
 function ciboPiano() {
   const m = new Map(), metti = (n, s) => { if (!m.has(n.toLowerCase())) m.set(n.toLowerCase(), [n, s]); };
   for (const a of Object.values(ALIM)) metti(cortoA(a[0]), sezDi(a[2]));
@@ -3898,12 +4103,12 @@ function ciboPiano() {
   return [...m.values()];
 }
 const haDest = (dest, n) => { n = n.toLowerCase(); return dest === "s" ? listaS().some((x) => x.n.toLowerCase() === n) || mancaC().some(([x]) => x.n.toLowerCase() === n) : casaL().some((x) => x.d === dest && x.n.toLowerCase() === n); };
-const slotPiano = (dest) => `<button class="blocco slotP" onclick="apri(corpoPianoCat('${dest}'))"><i class="th" style="background-image:url(img/alimentazione.jpg)"></i><span><b>Dal tuo piano</b><small>Proteine, carboidrati, grassi e verdura: scegli quello che ti serve</small></span><em>›</em></button>`;
+const slotPiano = (dest) => `<button class="blocco slotP" onclick="apri(corpoPianoCat('${dest}'))"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Dal tuo piano</b><small>Proteine, carboidrati, grassi e verdura: scegli quello che ti serve</small></span><em>›</em></button>`;
 function corpoPianoCat(dest) {
   const P = ciboPiano();
   return testaFoglio("Dal tuo piano") + `<p class="muto">Scegli una categoria, poi tocca gli alimenti: vanno subito ${dest === "s" ? "nella lista della spesa" : idDove[dest]}.</p>
     <div class="catP">${CAT_P.map(([k, t, f]) => { const V = P.filter((x) => x[1] === k), dentro = V.filter((x) => haDest(dest, x[0])).length;
-      return `<button class="rep rfoto" style="background-image:url(img/rep/${f}.jpg)" onclick="apri(corpoPianoVoci('${dest}','${k}'))"><b>${t}</b><small>${V.length} alimenti${dentro ? " · " + dentro + " già scelti" : ""}</small></button>`; }).join("")}</div>
+      return `<button class="rep rdis" onclick="apri(corpoPianoVoci('${dest}','${k}'))"><i class="thC" style="background-image:${disegno(f)}"></i><b>${t}</b><small>${V.length} alimenti${dentro ? " · " + dentro + " già scelti" : ""}</small></button>`; }).join("")}</div>
     ${dest === "s" ? `<button class="largo" onclick="chiudi()">Chiudi</button>` : `<button class="largo" onclick="foglioAgg('${dest}')">‹ Indietro</button>`}`;
 }
 function corpoPianoVoci(dest, cat) {
@@ -3969,7 +4174,7 @@ function vLista() {
 /* ---- 2 · Frigo: un frigorifero disegnato, congelatore in alto e frigo sotto, con le cose in riquadri con la foto ---- */
 function tessera(x, i) {
   const info = x.st === 2 ? "finito" : x.st === 1 ? "sta finendo" : x.d === "c" ? daQuanto(x.cg) : scadeT(x);
-  return `<button class="cosa s${x.st}${prestoC(x) ? " presto" : ""}" onclick="apriCosa(${i})"><i class="thC" style="background-image:url(${fotoC(x.n)})"></i><b>${esc(x.n)}</b>${x.q && x.st < 2 ? `<em>${qT(x)}</em>` : ""}<small>${info || "c'è"}</small></button>`;
+  return `<button class="cosa s${x.st}${prestoC(x) ? " presto" : ""}" onclick="apriCosa(${i})"><i class="thC" style="background-image:${fotoC(x.n)}"></i><b>${esc(x.n)}</b>${x.q && x.st < 2 ? `<em>${qT(x)}</em>` : ""}<small>${info || "c'è"}</small></button>`;
 }
 function vano(d, titolo, cls) {
   const V = casaL().map((x, i) => [x, i]).filter(([x]) => x.d === d)
@@ -3987,7 +4192,7 @@ function vFrigo() {
 /* ---- 3 · Dispensa: gli scaffali, ogni cosa è un barattolo pieno, a metà o vuoto ---- */
 function vDispensa() {
   const V = casaL().map((x, i) => [x, i]).filter(([x]) => x.d === "p").sort((a, b) => corsia(a[0].n) - corsia(b[0].n) || a[0].n.localeCompare(b[0].n));
-  const tutti = V.map(([x, i]) => `<button class="vaso s${x.st}" onclick="apriCosa(${i})"><i class="tappo"></i><i class="corpo" style="background-image:url(${fotoC(x.n)})"><i class="vuotoC"></i><i class="livC"></i></i><b>${esc(x.n)}</b><small>${x.st ? statoT[x.st] : qT(x) || "c'è"}</small></button>`)
+  const tutti = V.map(([x, i]) => `<button class="vaso s${x.st}" onclick="apriCosa(${i})"><i class="tappo"></i><i class="corpo" style="background-image:${fotoC(x.n)}"><i class="vuotoC"></i><i class="livC"></i></i><b>${esc(x.n)}</b><small>${x.st ? statoT[x.st] : qT(x) || "c'è"}</small></button>`)
     .concat(`<button class="vaso piu" onclick="foglioAgg('p')"><i class="tappo"></i><i class="corpo"><em>+</em></i><b>Aggiungi</b><small>&nbsp;</small></button>`);
   let r = ""; for (let i = 0; i < tutti.length; i += 4) r += `<div class="mensola">${tutti.slice(i, i + 4).join("")}</div>`;
   return `<div class="dispensa">${r}</div>
