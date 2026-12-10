@@ -2146,7 +2146,7 @@ function menuCibo() {
   const da = daPrendere(), nc = casaL().length;
   apri(testaFoglio("Alimentazione") + `<button class="blocco" onclick="chiudi();prepPasto=null;apriSub('prep')"><span><b>Meal prep</b><small>Il tuo ricettario: ${piatti().length ? piatti().length + (piatti().length === 1 ? " piatto salvato" : " piatti salvati") : "ancora nessun piatto"}</small></span><em>›</em></button>
     <button class="blocco" onclick="chiudi();apriCasa('spesa')"><span><b>Spesa, frigo e dispensa</b><small>${da ? da + " da prendere" : "Lista vuota"}${nc ? " · " + nc + (nc === 1 ? " cosa seguita" : " cose seguite") + " in casa" : " · tieni d'occhio quello che hai in casa"}</small></span><em>›</em></button>
-    <button class="blocco" onclick="cosaCucino()"><span><b>Cosa cucino?</b><small>Ricette con quello che hai in frigo e in dispensa</small></span><em>›</em></button>
+    <button class="blocco" onclick="cosaCucino()"><span><b>Ricette</b><small>Scrivi gli alimenti che hai: ti dico cosa puoi cucinare</small></span><em>›</em></button>
     <button class="blocco" onclick="laDieta()"><span><b>La tua dieta</b><small>Il piano del coach, pasto per pasto, con le alternative</small></span><em>›</em></button>
     <button class="blocco" onclick="chiudi();apriSub('integ')"><span><b>Integratori</b><small>Cosa prendere, quando, e cosa non serve</small></span><em>›</em></button>`);
 }
@@ -4097,7 +4097,7 @@ function vano(d, titolo, cls) {
 }
 function vFrigo() {
   const P = casaL().filter(prestoC);
-  return slotCucina() + (P.length ? `<div class="avvisoC"><b>Da usare presto</b><small>${P.map((x) => esc(x.n) + " · " + scadeT(x)).join("<br>")}</small></div>` : "") +
+  return (P.length ? `<div class="avvisoC"><b>Da usare presto</b><small>${P.map((x) => esc(x.n) + " · " + scadeT(x)).join("<br>")}</small></div>` : "") +
     `<div class="frigo"><i class="maniglia"></i>${vano("c", "Congelatore", "gelo")}${vano("f", "Frigo", "")}</div>
     <p class="muto conta">Tocca una cosa per dire se sta finendo, scrivere quanta ce n'è o la scadenza. Quando finisce va da sola nella spesa.</p>`;
 }
@@ -4109,7 +4109,7 @@ function vDispensa() {
     .concat(`<button class="vaso piu" onclick="foglioAgg('p')"><i class="tappo"></i><i class="corpo"><em>+</em></i><b>Aggiungi</b><small>&nbsp;</small></button>`);
   let r = ""; for (let i = 0; i < tutti.length; i += 4) r += `<div class="mensola">${tutti.slice(i, i + 4).join("")}</div>`;
   return `<div class="dispensa">${r}</div>
-    <div class="legendaC"><span><i class="mini s0"></i>c'è</span><span><i class="mini s1"></i>sta finendo</span><span><i class="mini s2"></i>finito: è nella spesa</span></div>` + slotCucina();
+    <div class="legendaC"><span><i class="mini s0"></i>c'è</span><span><i class="mini s1"></i>sta finendo</span><span><i class="mini s2"></i>finito: è nella spesa</span></div>`;
 }
 
 /* ---- aggiungere in casa: si scrive (anche più cose con la virgola, con la quantità) o si sceglie dal piano per categoria ---- */
@@ -4159,13 +4159,13 @@ function dataCosa(i, k, v) { const x = casaL()[i]; if (!x) return; if (v) x[k] =
 function spostaCosa(i, d) { const x = casaL()[i]; if (!x || x.d === d) return; x.d = d; if (d === "c") { x.cg = x.cg || oggi(); delete x.sc; } rifaiCosa(i); }
 function togliCosa(i) { const x = casaL()[i]; if (!x || !confirm("Tolgo " + x.n + " " + DAL[x.d] + "? Non comparirà più nella spesa quando finisce.")) return; casaL().splice(i, 1); salva(); chiudi(); tieni(disegna); }
 
-/* ---- v72: "Cosa cucino?" — ricette dal frigo e dalla dispensa (Daniele v72, Rosa v60, Umberto v52). Uguale nelle tre app.
+/* ---- v72-v73: "Ricette" — l'atleta scrive gli alimenti che ha (S.ricIng) e l'app propone le ricette che li usano (Daniele v72, Rosa v60, Umberto v52). Uguale nelle tre app.
         RICETTE: { nome, per: "p" pranzo o cena | "s" spuntino o merenda | "c" colazione, min: minuti, gl: 1 se ha glutine (sparisce con SENZA_GLUTINE),
         ing: [{ n: nome, nsg: nome senza glutine, h: regex sul nome di quello che hai in casa, no: regex da escludere,
                 c: dove prendere i valori (chiavi di ALIM o parole del nome, in ordine), sg: le stesse senza glutine,
                 s: sezione p/c/g/v, g: grammi fissi (altrimenti calcolati sul pasto), q: quota della sezione se ci sono più ingredienti,
                 base: 1 se di solito c'è (olio), opz: 1 se facoltativo }], passi: [...] }.
-        Si confronta con quello che c'è in casa (S.casa, non finito) più quello che l'atleta scrive lì per lì (RC.extra, non salvato).
+        Si confronta con gli alimenti scritti nella sezione Ricette (S.ricIng, salvati); se uno è anche in casa, se ne vedono quantità e scadenza.
         I grammi si calcolano come il meal prep: sul pasto scelto di oggi (bersaglioSlot). Inserisci = inserisciPrep. ---- */
 const PASTA_H = "pasta|spaghett|penne|fusill|rigaton|maccheron|tagliatell|linguin|mezze maniche";
 const I_ = {
@@ -4265,7 +4265,7 @@ const RICETTE = [
     passi: ["Sbatti uova e albume con sale e pepe.", "Cuocili in padella antiaderente a fuoco basso, mescolando, finché sono morbidi.", "Servili sul pane tostato."] },
 ];
 const PER_R = { p: ["pra", "cen"], s: ["spu", "mer"], c: ["col"] }, TIPO_R = { p: "Pranzo o cena", s: "Spuntino", c: "Colazione" };
-let RC = { extra: [], escl: [], tipo: "" }, RCp = null;
+let RC = { tipo: "" }, RCp = null;
 const ricVis = () => RICETTE.filter((r) => !(SENZA_GLUTINE && r.gl));
 const nomeI = (x) => (SENZA_GLUTINE && x.nsg) || x.n;
 // i valori di un ingrediente: prima ALIM (chiave, poi nome), poi BASE. Con SENZA_GLUTINE si provano prima le parole senza glutine
@@ -4277,21 +4277,27 @@ function ciboI(x) {
   }
   return null;
 }
-// quello che c'è: in casa (non finito) più quello scritto adesso, meno quello che l'atleta ha tolto dalla scelta
-const haiR = () => casaL().filter((x) => x.st < 2).map((x) => ({ n: x.n, x })).concat(RC.extra.map((n) => ({ n })));
-const usatiR = () => haiR().filter((h) => !RC.escl.includes(h.n.toLowerCase()));
-const trovaI = (x, H) => { const re = new RegExp(x.h, "i"), no = x.no ? new RegExp(x.no, "i") : null; return H.find((h) => re.test(h.n) && !(no && no.test(h.n))) || null; };
+// gli alimenti che l'atleta ha scritto nella sezione Ricette (restano salvati finché non li toglie)
+const ingR0 = () => (S.ricIng = S.ricIng || []);
+const usatiR = () => ingR0().map((n) => ({ n, x: casaL().find((c) => c.n.toLowerCase() === n.toLowerCase() && c.st < 2) }));
+const reI = (x) => ({ re: new RegExp(x.h, "i"), no: x.no ? new RegExp(x.no, "i") : null });
+const prendeI = (x, n) => { const { re, no } = reI(x); return re.test(n) && !(no && no.test(n)); };
+const trovaI = (x, H) => H.find((h) => prendeI(x, h.n)) || null;
 function statoR(r, H) {
   const I = r.ing.map((x) => ({ x, ce: trovaI(x, H) })), ser = I.filter((i) => !i.x.base && !i.x.opz);
-  const ha = ser.filter((i) => i.ce), presto = I.filter((i) => i.ce && i.ce.x && prestoC(i.ce.x)).map((i) => i.ce.n);
-  return { r, I, ha: ha.length, manca: ser.filter((i) => !i.ce), presto };
+  const usa = H.filter((h) => r.ing.some((x) => prendeI(x, h.n))).map((h) => h.n);
+  const presto = I.filter((i) => i.ce && i.ce.x && prestoC(i.ce.x)).map((i) => i.ce.n);
+  return { r, I, usa, manca: ser.filter((i) => !i.ce), presto };
 }
+// le ricette che usano almeno uno degli alimenti scritti, a cui mancano al massimo due cose: prima quelle complete, poi quelle che ne usano di più
 function propR() {
   const H = usatiR();
-  return ricVis().filter((r) => !RC.tipo || r.per === RC.tipo).map((r) => statoR(r, H)).filter((m) => m.ha && m.manca.length <= 2)
-    .sort((a, b) => a.manca.length - b.manca.length || b.presto.length - a.presto.length || b.ha - a.ha);
+  return ricVis().filter((r) => !RC.tipo || r.per === RC.tipo).map((r) => statoR(r, H)).filter((m) => m.usa.length && m.manca.length <= 2)
+    .sort((a, b) => a.manca.length - b.manca.length || b.usa.length - a.usa.length || b.presto.length - a.presto.length);
 }
-const pronteR = () => { const H = haiR(); return ricVis().filter((r) => statoR(r, H).manca.length === 0 && statoR(r, H).ha).length; };
+const sconosciutiR = () => ingR0().filter((n) => !ricVis().some((r) => r.ing.some((x) => prendeI(x, n))));
+// idee da toccare per scrivere in fretta
+const IDEE_R = ["Pollo", "Manzo", "Macinato", "Pesce", "Salmone", "Tonno", "Uova", "Mozzarella", "Yogurt greco", "Bresaola", "Pasta", "Riso", "Patate", "Pane", "Ceci", "Zucchine", "Pomodori", "Broccoli", "Passata", "Avocado", "Banana"];
 // i grammi di oggi: ogni sezione sul suo obiettivo nel pasto scelto, tolto quello che portano gli ingredienti a grammi fissi della stessa sezione
 function grammiR(r, pid) {
   const out = r.ing.map((x) => ({ x, it: ciboI(x), g: 0 })), p = pastoDi(pid);
@@ -4309,30 +4315,36 @@ const pastoR = (r) => { const P = PER_R[r.per].filter((id) => pastoDi(id)), m = 
 
 function cosaCucino() { RCp = null; apri(corpoCucino(), true); }
 function corpoCucino() {
-  const H = haiR(), M = propR(), G = [[0, "Puoi farla adesso"], [1, "Ti manca una cosa"], [2, "Ti mancano due cose"]];
-  let h = testaFoglio("Cosa cucino?") + `<p class="muto" style="margin:2px 0 8px">Ricette fatte con quello che hai in casa. I grammi li calcola l'app sul tuo piano, per il pasto che scegli.</p>
-    <div class="eti">Quello che hai ${H.length ? `<small class="muto">· tocca per toglierlo dalla scelta</small>` : ""}</div>` +
-    (H.length ? `<div class="chips">${H.map((x, i) => `<button class="chip ${RC.escl.includes(x.n.toLowerCase()) ? "" : "ok"}" onclick="escR(${i})">${esc(x.n)}</button>`).join("")}</div>`
-      : `<p class="muto">Frigo e dispensa sono vuoti: scrivi qui sotto cosa hai.</p>`) +
-    `<div class="riga" style="margin-top:8px"><input id="rcNuovo" placeholder="Hai altro? Es. zucchine, ceci, uova" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')piuR(this.value)">
-      <button class="pri" style="flex:none;width:56px;padding:0;font-size:26px" aria-label="Aggiungi" onclick="piuR($('rcNuovo').value)">+</button></div>
-    <div class="chips" style="margin-top:12px">${[["", "Tutte"], ["p", "Pranzo e cena"], ["c", "Colazione"], ["s", "Spuntini"]].map(([k, t]) => `<button class="chip ${RC.tipo === k ? "ok" : ""}" onclick="RC.tipo='${k}';rifaiR()">${t}</button>`).join("")}</div>`;
-  if (!M.length) h += `<div class="card vuoto" style="margin-top:14px"><b>Nessuna ricetta per ora</b>${H.length ? "Con quello che hai non trovo ricette a cui manchino meno di tre cose. Aggiungi qui sopra quello che hai in casa." : "Scrivi cosa hai, per esempio: pollo, riso, zucchine."}</div>`;
+  const H = ingR0(), M = propR(), G = [[0, "Puoi farla con quello che hai"], [1, "Ti manca una cosa"], [2, "Ti mancano due cose"]], gia = H.map((n) => n.toLowerCase());
+  const daCasa = casaL().filter((x) => x.st < 2 && !gia.includes(x.n.toLowerCase())), idee = IDEE_R.filter((n) => !gia.includes(n.toLowerCase()));
+  const chip = (n, js) => `<button class="chip" data-n="${esc(n)}" onclick="${js}">+ ${esc(n)}</button>`;
+  let h = testaFoglio("Ricette") + `<p class="muto" style="margin:2px 0 8px">Scrivi gli alimenti che hai: l'app ti dice cosa puoi cucinarci. I grammi li calcola sul tuo piano, per il pasto che scegli.</p>
+    <div class="eti">Cosa hai a disposizione</div>
+    <div class="riga"><input id="rcNuovo" placeholder="Es. pollo, riso, zucchine" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')piuR(this.value)">
+      <button class="pri" style="flex:none;width:56px;padding:0;font-size:26px" aria-label="Aggiungi" onclick="piuR($('rcNuovo').value)">+</button></div>` +
+    (H.length ? `<div class="chips" style="margin-top:10px">${H.map((n, i) => `<button class="chip ok" aria-label="Togli ${esc(n)}" onclick="togliR(${i})">${esc(n)} ✕</button>`).join("")}<button class="chip" onclick="S.ricIng=[];salva();rifaiR()">Togli tutti</button></div>` : "");
+  // le idee: in alto quando non c'è ancora niente, in fondo quando ci sono già le ricette
+  const aggiungi = (idee.length ? `<div class="eti" style="margin-top:12px">${H.length ? "Aggiungi altro" : "Tocca per aggiungere"}</div><div class="chips">${idee.map((n) => chip(n, "piuR(this.dataset.n)")).join("")}</div>` : "") +
+    (daCasa.length ? `<div class="eti" style="margin-top:12px">Dal frigo e dalla dispensa</div><div class="chips">${daCasa.map((x) => chip(x.n, "piuR(this.dataset.n)")).join("")}</div>` : "");
+  if (!H.length) return h + aggiungi + `<div class="card vuoto" style="margin-top:14px"><b>Inizia dagli alimenti</b>Scrivine due o tre, per esempio: pollo, riso, zucchine. Oppure toccali qui sopra.</div><button class="largo" onclick="chiudi()">Chiudi</button>`;
+  h += `<div class="chips" style="margin-top:14px">${[["", "Tutte"], ["p", "Pranzo e cena"], ["c", "Colazione"], ["s", "Spuntini"]].map(([k, t]) => `<button class="chip ${RC.tipo === k ? "ok" : ""}" onclick="RC.tipo='${k}';rifaiR()">${t}</button>`).join("")}</div>`;
+  const ign = sconosciutiR();
+  if (ign.length) h += `<p class="muto">Non ho ancora ricette con: <b>${esc(ign.join(", ").toLowerCase())}</b>.</p>`;
+  if (!M.length) h += `<div class="card vuoto" style="margin-top:14px"><b>Nessuna ricetta</b>Con questi alimenti non trovo ricette a cui manchino meno di tre cose. Aggiungine un altro.</div>`;
   for (const [n, t] of G) {
     const L = M.filter((m) => m.manca.length === n); if (!L.length) continue;
     h += `<h2>${t} <small class="muto">${L.length}</small></h2>` + L.map((m) => `<button class="blocco" onclick="apriR(${RICETTE.indexOf(m.r)})"><span><b>${esc(m.r.nome)}</b>
-      <small>${TIPO_R[m.r.per]} · ${m.r.min} min${m.manca.length ? " · manca: " + esc(m.manca.map((i) => nomeI(i.x).split(" (")[0].toLowerCase()).join(", ")) : ""}</small>
-      ${m.presto.length ? `<br><small style="color:var(--verde)">Usa ${esc(m.presto.join(", ").toLowerCase())}: scade presto</small>` : ""}</span><em>›</em></button>`).join("");
+      <small>${TIPO_R[m.r.per]} · ${m.r.min} min · usa ${esc(m.usa.join(", ").toLowerCase())}</small>
+      ${m.manca.length ? `<br><small class="muto">Manca: ${esc(m.manca.map((i) => nomeI(i.x).split(" (")[0].toLowerCase()).join(", "))}</small>` : ""}</span><em>›</em></button>`).join("");
   }
-  return h + `<p class="muto conta" style="margin-top:12px">Olio, sale, aglio e spezie li do per presenti. Quello che scrivi qui non resta in casa: per tenerlo, aggiungilo al frigo o alla dispensa.</p><button class="largo" onclick="chiudi()">Chiudi</button>`;
+  return h + aggiungi + `<p class="muto conta" style="margin-top:12px">Olio, sale, aglio e spezie li do per presenti.</p><button class="largo" onclick="chiudi()">Chiudi</button>`;
 }
 function rifaiR() { const f = $("foglio"), y = f.scrollTop; f.innerHTML = corpoCucino(); f.scrollTop = y; }
-function escR(i) { const x = haiR()[i]; if (!x) return; const k = x.n.toLowerCase(), j = RC.escl.indexOf(k); if (j >= 0) RC.escl.splice(j, 1); else RC.escl.push(k); vib(); rifaiR(); }
+function togliR(i) { ingR0().splice(i, 1); vib(); salva(); rifaiR(); }
 function piuR(t) {
-  const N = vociDa(t).map((v) => v.n); if (!N.length) { avvisa("Scrivi cosa hai"); return; }
-  const gia = haiR().map((x) => x.n.toLowerCase());
-  for (const n of N) if (!gia.includes(n.toLowerCase())) RC.extra.push(n); else RC.escl = RC.escl.filter((k) => k !== n.toLowerCase());
-  vib(); rifaiR(); const i = $("rcNuovo"); if (i) i.focus();
+  const N = vociDa(t).map((v) => v.n); if (!N.length) { avvisa("Scrivi un alimento"); return; }
+  const L = ingR0(); for (const n of N) if (!L.some((x) => x.toLowerCase() === n.toLowerCase())) L.push(n);
+  vib(); salva(); rifaiR(); const i = $("rcNuovo"); if (i) { i.value = ""; i.focus(); }
 }
 function apriR(n, tieniY) {
   const r = RICETTE[n]; if (!r) return; const pid = pastoR(r), m = statoR(r, usatiR()), G = grammiR(r, pid);
@@ -4358,7 +4370,7 @@ function spesaR(n) {
   for (const i of m.manca) { const t = nomeI(i.x).split(" (")[0]; if (!gia.includes(t.toLowerCase())) { L.push({ n: t }); k++; } }
   vib(); salva(); avvisa(k ? (k === 1 ? "Aggiunto" : k + " cose aggiunte") + " alla lista della spesa" : "È già nella lista della spesa");
 }
-const slotCucina = () => { const n = pronteR(); return `<button class="blocco slotP" onclick="cosaCucino()"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Cosa cucino?</b><small>${n ? n + (n === 1 ? " ricetta pronta" : " ricette pronte") + " con quello che hai" : "Ricette con quello che hai in casa"}</small></span><em>›</em></button>`; };
+const slotCucina = () => `<button class="blocco slotP" onclick="cosaCucino()"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Ricette</b><small>Scrivi gli alimenti che hai: ti dico cosa puoi cucinare</small></span><em>›</em></button>`;
 
 /* ---- foto dei progressi: restano sul telefono, in IndexedDB (troppo grandi per localStorage). S.foto = [{d, posa}] è l'indice ---- */
 const POSE = [["fronte", "Fronte"], ["lato", "Lato"], ["retro", "Retro"]];
