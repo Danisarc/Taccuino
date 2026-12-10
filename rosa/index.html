@@ -829,6 +829,7 @@ button.scanH svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wid
 <nav id="nav" aria-label="Sezioni"></nav>
 <div id="velo" onclick="chiudi()"></div><div id="foglio"></div><div id="avviso"></div>
 
+<script src="../ricette.js"></script>
 <script>
 "use strict";
 /* ============ SCHEDA v1.1 (2026-10-10) ============
@@ -4392,207 +4393,126 @@ function dataCosa(i, k, v) { const x = casaL()[i]; if (!x) return; if (v) x[k] =
 function spostaCosa(i, d) { const x = casaL()[i]; if (!x || x.d === d) return; x.d = d; if (d === "c") { x.cg = x.cg || oggi(); delete x.sc; } rifaiCosa(i); }
 function togliCosa(i) { const x = casaL()[i]; if (!x || !confirm("Tolgo " + x.n + " " + DAL[x.d] + "? Non comparirà più nella spesa quando finisce.")) return; casaL().splice(i, 1); salva(); chiudi(); tieni(disegna); }
 
-/* ---- v72-v73: "Ricette" — l'atleta scrive gli alimenti che ha (S.ricIng) e l'app propone le ricette che li usano (Daniele v72, Rosa v60, Umberto v52). Uguale nelle tre app.
-        RICETTE: { nome, per: "p" pranzo o cena | "s" spuntino o merenda | "c" colazione, min: minuti, gl: 1 se ha glutine (sparisce con SENZA_GLUTINE),
-        ing: [{ n: nome, nsg: nome senza glutine, h: regex sul nome di quello che hai in casa, no: regex da escludere,
-                c: dove prendere i valori (chiavi di ALIM o parole del nome, in ordine), sg: le stesse senza glutine,
-                s: sezione p/c/g/v, g: grammi fissi (altrimenti calcolati sul pasto), q: quota della sezione se ci sono più ingredienti,
-                base: 1 se di solito c'è (olio), opz: 1 se facoltativo }], passi: [...] }.
-        Si confronta con gli alimenti scritti nella sezione Ricette (S.ricIng, salvati); se uno è anche in casa, se ne vedono quantità e scadenza.
-        I grammi si calcolano come il meal prep: sul pasto scelto di oggi (bersaglioSlot). Inserisci = inserisciPrep. ---- */
-const PASTA_H = "pasta|spaghett|penne|fusill|rigaton|maccheron|tagliatell|linguin|mezze maniche";
-const I_ = {
-  pasta: { n: "Pasta", nsg: "Pasta di riso o di mais", h: PASTA_H, no: "frolla|sfoglia|brisé", c: ["pasta"], sg: ["pasta di riso"], s: "c" },
-  riso: { n: "Riso", h: "(^|\\s)riso|basmati|parboil|carnaroli|arborio|venere", no: "gallett|farina|latte|soffiat", c: ["riso"], s: "c" },
-  patate: { n: "Patate", h: "patat", no: "patatin|fritt", c: ["patate"], s: "c" },
-  pane: { n: "Pane", nsg: "Pane senza glutine", h: "(^|\\s)pane|pancarr|bauletto|rosett|baguette|toast|segale", no: "pangratt|grattugiat", c: ["pane"], sg: ["pane senza glutine"], s: "c" },
-  quinoa: { n: "Quinoa", h: "quinoa", c: ["quinoa"], s: "c" },
-  cous: { n: "Cous cous", nsg: "Quinoa", h: "cous", c: ["cous"], sg: ["quinoa"], s: "c" },
-  gnocchi: { n: "Gnocchi di patate", h: "gnocch", c: ["gnocchi"], s: "c" },
-  piadina: { n: "Piadina", h: "piadin|wrap|tortill", c: ["piadina"], s: "c" },
-  avena: { n: "Fiocchi d'avena", h: "avena", c: ["avena"], s: "c" },
-  farina: { n: "Farina d'avena o fiocchi frullati", nsg: "Farina di riso", h: "avena|farina", c: ["avena"], sg: ["farina di riso"], s: "c" },
-  ceci: { n: "Ceci (secchi, o in scatola sgocciolati: il doppio del peso)", h: "ceci", c: ["ceci secchi"], s: "c" },
-  gallette: { n: "Gallette di riso o di mais", h: "gallett", c: ["gallette"], s: "c" },
-  banana: { n: "Banana", h: "banan", c: ["banana"], s: "c" },
-  bosco: { n: "Frutti di bosco", h: "frutti di bosco|mirtill|lampon|fragol|more", c: ["frutti di bosco"], s: "c" },
-  pollo: { n: "Petto di pollo o tacchino", h: "poll|tacchin", no: "brodo|fesa|affettat", c: ["pollo"], s: "p" },
-  manzo: { n: "Manzo magro (fettine, bistecca)", h: "manzo|vitell|bistecc|fettin|girello|scamone|carne", no: "macinat", c: ["manzo"], s: "p" },
-  macinato: { n: "Macinato magro di manzo", h: "macinat|polpett|hamburger|burger|ragù|ragu", c: ["macinat", "manzo"], s: "p" },
-  pesce: { n: "Pesce bianco (merluzzo, orata, branzino)", h: "merluzz|nasell|platess|branzin|orat|sogliol|pesce|baccal|cernia|halibut", no: "spada", c: ["pesce", "orata"], s: "p" },
-  salmone: { n: "Salmone", h: "salmon", c: ["salmone"], s: "p" },
-  tonno: { n: "Tonno al naturale", h: "tonno", c: ["tonno"], s: "p" },
-  uova: { n: "Uova (albume con 2 uova intere)", h: "uov|album", c: ["uova"], s: "p" },
-  albume: { n: "Albume", h: "album|uov", c: ["albume"], s: "p" },
-  mozzarella: { n: "Mozzarella", h: "mozzarell", c: ["mozzarella"], s: "p" },
-  greco: { n: "Yogurt greco 0% o skyr", h: "yogurt|skyr", c: ["greco"], s: "p" },
-  skyr: { n: "Skyr o yogurt greco 0%", h: "skyr|yogurt", c: ["skyr"], s: "p" },
-  bresaola: { n: "Bresaola", h: "bresaol", c: ["bresaola"], s: "p" },
-  fesa: { n: "Fesa di tacchino affettata", h: "fesa|tacchino affettat|prosciutto cotto", c: ["fesa di tacchino"], s: "p" },
-  whey: { n: "Proteine whey", h: "whey|proteine", c: ["whey"], s: "p" },
-  olio: { n: "Olio extravergine", h: "olio", no: "semi", c: ["olio"], s: "g", base: 1 },
-  avocado: { n: "Avocado", h: "avocado", c: ["avocado"], s: "g" },
-  parmigiano: { n: "Parmigiano o grana", h: "parmigian|grana|pecorin", c: ["parmigiano"], s: "g", g: 10 },
-  mandorle: { n: "Mandorle o noci", h: "mandorl|noci|nocciol|anacard", c: ["mandorle"], s: "g" },
-  arachidi: { n: "Burro di arachidi", h: "arachid", c: ["arachidi"], s: "g" },
-  passata: { n: "Passata o pelati", h: "passata|pelati|polpa di pomodoro|sugo", c: ["passata"], s: "v" },
-  pomodori: { n: "Pomodori o pomodorini", h: "pomodor|pachino|datterin|ciliegin", no: "passata|pelati|polpa|sugo", c: ["pomodori"], s: "v" },
-  zucchine: { n: "Zucchine", h: "zucchin", c: ["zucchine", "verdura"], s: "v" },
-  broccoli: { n: "Broccoli o broccoletti", h: "brocc|cavolfior|cime di rapa", c: ["broccoli"], s: "v" },
-  verdure: { n: "Verdure (peperoni, carote, zucchine, piselli…)", h: "verdur|peperon|carot|zucchin|melanzan|piselli|fagiolin|spinac|bietol|cavol|brocc|minestrone|grigliat", c: ["verdura"], s: "v" },
-  insalata: { n: "Insalata o rucola", h: "insalat|lattug|rucol|valerian|spinacin|songino|misticanza", c: ["verdura"], s: "v" },
-  cetrioli: { n: "Cetrioli", h: "cetriol", c: ["cetrioli"], s: "v" },
-  cipolla: { n: "Cipolla", h: "cipoll|scalogn|porr", c: ["cipolle"], s: "v" },
-};
-const ri = (k, o) => Object.assign({}, I_[k], o || {});
-const RICETTE = [
-  { nome: "Pasta al tonno e pomodoro", per: "p", min: 15, ing: [ri("pasta"), ri("tonno"), ri("passata", { g: 150 }), ri("olio")],
-    passi: ["Metti a bollire l'acqua salata e cuoci la pasta.", "In padella scalda l'olio con uno spicchio d'aglio, versa la passata e lascia andare 8-10 minuti.", "Spegni, unisci il tonno sgocciolato e la pasta scolata al dente; mescola un minuto a fuoco basso."] },
-  { nome: "Pasta al ragù veloce", per: "p", min: 25, ing: [ri("pasta"), ri("macinato"), ri("passata", { g: 150 }), ri("cipolla", { g: 30, opz: 1 }), ri("olio")],
-    passi: ["Trita la cipolla e falla appassire nell'olio.", "Aggiungi il macinato, rompilo con il cucchiaio e rosolalo finché non è più rosa.", "Versa la passata, sala e cuoci 15 minuti a fuoco basso; condisci la pasta scolata al dente."] },
-  { nome: "Pasta, broccoli e pollo", per: "p", min: 20, ing: [ri("pasta"), ri("pollo"), ri("broccoli", { g: 200 }), ri("parmigiano", { opz: 1 }), ri("olio")],
-    passi: ["Cuoci i broccoli a cimette nell'acqua della pasta per 5 minuti, poi butta la pasta nella stessa acqua.", "Intanto taglia il pollo a cubetti e cuocilo in padella con l'olio e l'aglio.", "Scola pasta e broccoli, saltali con il pollo e finisci con il grana."] },
-  { nome: "Pollo al limone con riso e zucchine", per: "p", min: 25, ing: [ri("riso"), ri("pollo"), ri("zucchine", { g: 200 }), ri("olio")],
-    passi: ["Cuoci il riso in acqua salata.", "Taglia il pollo a straccetti, infarinalo appena (o no) e cuocilo in padella con metà dell'olio; a fine cottura sfuma con il succo di mezzo limone.", "Nella stessa padella salta le zucchine a rondelle con il resto dell'olio; servi tutto insieme."] },
-  { nome: "Riso saltato con pollo e verdure", per: "p", min: 25, ing: [ri("riso"), ri("pollo"), ri("verdure", { g: 200 }), ri("olio")],
-    passi: ["Cuoci il riso e lascialo raffreddare (va benissimo anche quello avanzato del giorno prima).", "In una padella grande e molto calda salta il pollo a cubetti con l'olio, poi le verdure a pezzetti per 4-5 minuti: devono restare croccanti.", "Unisci il riso, salta 2 minuti e insaporisci con pepe, curcuma o zenzero."] },
-  { nome: "Bowl di quinoa, pollo e avocado", per: "p", min: 20, ing: [ri("quinoa"), ri("pollo"), ri("avocado"), ri("pomodori", { g: 150 })],
-    passi: ["Sciacqua la quinoa e cuocila 12-15 minuti in acqua salata.", "Cuoci il pollo alla piastra e taglialo a fette.", "Componi la ciotola: quinoa, pollo, pomodorini e avocado a fette, con sale, limone e pepe."] },
-  { nome: "Cous cous con pollo e verdure", per: "p", min: 20, gl: 1, ing: [ri("cous"), ri("pollo"), ri("verdure", { g: 200 }), ri("olio")],
-    passi: ["Versa sul cous cous lo stesso peso di acqua bollente salata, copri e lascia 5 minuti; poi sgranalo con la forchetta.", "Salta in padella il pollo a cubetti e le verdure a pezzetti con l'olio.", "Mescola tutto e servi tiepido o freddo: si porta bene in un contenitore."] },
-  { nome: "Pollo alla pizzaiola con pane", per: "p", min: 20, ing: [ri("pollo", { q: 0.8 }), ri("mozzarella", { q: 0.2 }), ri("passata", { g: 150 }), ri("pane"), ri("olio")],
-    passi: ["Batti le fettine di pollo e scottale 2 minuti per lato nell'olio.", "Copri con la passata, sale e origano, e cuoci con il coperchio 8 minuti.", "Negli ultimi 2 minuti metti la mozzarella a cubetti sopra e lascia sciogliere. Il pane per la scarpetta."] },
-  { nome: "Polpette al sugo con pane", per: "p", min: 30, ing: [ri("macinato"), ri("passata", { g: 200 }), ri("pane"), ri("parmigiano", { opz: 1 }), ri("olio")],
-    passi: ["Impasta il macinato con sale, pepe, prezzemolo e il grana; forma polpette piccole.", "Rosolale nell'olio da tutti i lati, poi aggiungi la passata e un po' d'acqua.", "Cuoci 15-20 minuti a fuoco basso con il coperchio. Servi con il pane."] },
-  { nome: "Manzo ai ferri con patate e insalata", per: "p", min: 35, ing: [ri("manzo"), ri("patate"), ri("insalata", { g: 100 }), ri("olio")],
-    passi: ["Taglia le patate a spicchi e cuocile in forno a 200 °C per 30 minuti (o al microonde 8 minuti e poi in padella) con metà dell'olio e rosmarino.", "Cuoci la carne su una piastra molto calda, 2-3 minuti per lato, e sala alla fine.", "Condisci l'insalata con il resto dell'olio e limone."] },
-  { nome: "Salmone al forno con patate", per: "p", min: 35, ing: [ri("salmone"), ri("patate"), ri("zucchine", { g: 200, opz: 1 })],
-    passi: ["Patate a spicchi in forno a 200 °C per 15 minuti, senza olio o con un filo: il salmone ha già i suoi grassi.", "Aggiungi in teglia il salmone e le zucchine a rondelle, con sale, limone e aneto o prezzemolo.", "Altri 12-15 minuti: il salmone è pronto quando si sfalda con la forchetta."] },
-  { nome: "Merluzzo con pomodorini e patate", per: "p", min: 30, ing: [ri("pesce"), ri("patate"), ri("pomodori", { g: 200 }), ri("olio")],
-    passi: ["Lessa le patate a cubetti per 10 minuti (o 6 minuti al microonde).", "In padella scalda l'olio con aglio, aggiungi i pomodorini tagliati e dopo 3 minuti le patate.", "Appoggia sopra il pesce, sala, copri e cuoci 8-10 minuti a fuoco medio."] },
-  { nome: "Insalata di ceci, tonno e pomodori", per: "p", min: 10, ing: [ri("ceci"), ri("tonno"), ri("pomodori", { g: 150 }), ri("cetrioli", { g: 100, opz: 1 }), ri("olio")],
-    passi: ["Sciacqua i ceci (in scatola o già cotti).", "Taglia pomodori e cetrioli, unisci il tonno sgocciolato.", "Condisci con olio, sale, limone o aceto e origano. Si tiene in frigo fino al giorno dopo."] },
-  { nome: "Frittata di zucchine con patate", per: "p", min: 25, ing: [ri("uova"), ri("patate"), ri("zucchine", { g: 200 }), ri("olio")],
-    passi: ["Lessa o cuoci al microonde le patate a cubetti.", "Salta le zucchine a rondelle in padella antiaderente con l'olio per 5 minuti.", "Sbatti uova e albume con sale e pepe, versali sulle zucchine, copri e cuoci a fuoco basso 8-10 minuti; gira con un piatto. Le patate a fianco."] },
-  { nome: "Uova in purgatorio con pane", per: "p", min: 15, ing: [ri("uova"), ri("passata", { g: 200 }), ri("pane"), ri("olio")],
-    passi: ["In padella scalda l'olio con aglio, versa la passata, sala e cuoci 5 minuti.", "Fai dei piccoli incavi e rompi dentro le uova, poi versa l'albume intorno.", "Copri e cuoci 5-6 minuti, finché l'albume è rappreso. Il pane per la scarpetta."] },
-  { nome: "Gnocchi al pomodoro e mozzarella", per: "p", min: 15, gl: 1, ing: [ri("gnocchi"), ri("mozzarella"), ri("passata", { g: 150 }), ri("olio")],
-    passi: ["Prepara un sugo veloce: olio, aglio e passata, 8 minuti.", "Cuoci gli gnocchi finché vengono a galla e scolali nel sugo.", "Spegni e aggiungi la mozzarella a cubetti: si scioglie da sola."] },
-  { nome: "Piadina di pollo e verdure", per: "p", min: 15, gl: 1, ing: [ri("piadina"), ri("pollo"), ri("insalata", { g: 60 }), ri("pomodori", { g: 80, opz: 1 }), ri("avocado", { opz: 1 })],
-    passi: ["Cuoci il pollo alla piastra e taglialo a striscioline.", "Scalda la piadina in padella 30 secondi per lato.", "Riempila con pollo, insalata, pomodoro e avocado a fette, e arrotolala."] },
-  { nome: "Pane, bresaola, rucola e grana", per: "p", min: 5, ing: [ri("pane"), ri("bresaola"), ri("insalata", { g: 50 }), ri("parmigiano", { g: 15 }), ri("olio")],
-    passi: ["Stendi la bresaola sul piatto, sopra la rucola.", "Aggiungi il grana a scaglie, olio, limone e pepe.", "Il pane a fianco. È un piatto da 5 minuti per le sere senza tempo."] },
-  { nome: "Yogurt greco, banana e burro di arachidi", per: "s", min: 2, ing: [ri("greco"), ri("banana"), ri("arachidi")],
-    passi: ["Metti lo yogurt in una ciotola.", "Aggiungi la banana a rondelle e il burro di arachidi pesato sopra."] },
-  { nome: "Skyr con frutti di bosco e mandorle", per: "s", min: 2, ing: [ri("skyr"), ri("bosco", { g: 150 }), ri("mandorle")],
-    passi: ["Skyr in una ciotola, i frutti di bosco sopra (anche surgelati, lasciati scongelare 10 minuti).", "Finisci con le mandorle tritate grossolanamente."] },
-  { nome: "Gallette con bresaola", per: "s", min: 2, ing: [ri("gallette"), ri("bresaola")],
-    passi: ["Copri le gallette con la bresaola, un po' di limone e pepe."] },
-  { nome: "Toast con tacchino e mozzarella", per: "s", min: 8, ing: [ri("pane"), ri("fesa", { q: 0.6 }), ri("mozzarella", { q: 0.4 })],
-    passi: ["Farcisci il pane con la fesa e la mozzarella a fette sottili.", "Scaldalo in padella con il coperchio, 3 minuti per lato, o nella tostiera."] },
-  { nome: "Porridge proteico", per: "c", min: 5, gl: 1, ing: [ri("avena"), ri("whey"), ri("bosco", { s: "v", g: 80, opz: 1 }), ri("arachidi")],
-    passi: ["Cuoci i fiocchi d'avena con il doppio di acqua (o latte, se è nel tuo piano) per 3-4 minuti, mescolando.", "Spegni, lascia intiepidire un minuto e incorpora le proteine: se le metti sul fuoco fanno grumi.", "Sopra i frutti di bosco e il burro di arachidi."] },
-  { nome: "Pancake proteici", per: "c", min: 15, ing: [ri("farina"), ri("albume"), ri("banana", { s: "v", g: 60, opz: 1 }), ri("arachidi")],
-    passi: ["Frulla la farina con l'albume e, se c'è, mezza banana: deve venire una pastella densa.", "Cuoci a cucchiaiate in padella antiaderente calda, senza olio, 1-2 minuti per lato.", "Servi con il burro di arachidi sopra."] },
-  { nome: "Toast con uova strapazzate", per: "c", min: 10, ing: [ri("pane"), ri("uova"), ri("olio", { opz: 1 })],
-    passi: ["Sbatti uova e albume con sale e pepe.", "Cuocili in padella antiaderente a fuoco basso, mescolando, finché sono morbidi.", "Servili sul pane tostato."] },
-];
-const PER_R = { p: ["pra", "cen"], s: ["spu", "mer"], c: ["col"] }, TIPO_R = { p: "Pranzo o cena", s: "Spuntino", c: "Colazione" };
-let RC = { tipo: "" }, RCp = null;
-const ricVis = () => RICETTE.filter((r) => !(SENZA_GLUTINE && r.gl));
+/* ---- v74: RICETTE (Daniele v72-v74, Rosa v60-v62, Umberto v52-v54). Uguale nelle tre app. I dati (I_, RICETTE) sono in ricette.js, condiviso.
+        L'atleta scrive gli alimenti che ha, anche con la quantità ("pane 50 g"): S.ricIng = [{ n, q, u }], salvati finché non li toglie.
+        L'app propone le ricette che li usano: complete, con una cosa che manca, con due (le piccole aggiunte ag, olio e facoltativi non contano).
+        I grammi si calcolano come il meal prep, sul pasto scelto di oggi (grammiR, bersaglioSlot); un alimento scritto con i grammi non si supera:
+        se ne serve di più si usa tutto quello che c'è e il resto lo recupera il ricalcolo della giornata. I facoltativi entrano solo se l'atleta li ha. ---- */
+const PER_R = { p: ["pra", "cen"], s: ["spu", "mer"], c: ["col"], cs: ["col", "spu", "mer"] }, TIPO_R = { p: "Pranzo o cena", s: "Spuntino", c: "Colazione", cs: "Colazione o spuntino" };
+let RC = { tipo: "", tutte: 0 }, RCp = null;
+// senza glutine: spariscono le ricette con un ingrediente con glutine che non ha un sostituto
+const ricVis = () => RICETTE.filter((r) => !(SENZA_GLUTINE && (r.gl || r.ing.some((x) => x.gl && !x.sg && !x.opz))));
 const nomeI = (x) => (SENZA_GLUTINE && x.nsg) || x.n;
-// i valori di un ingrediente: prima ALIM (chiave, poi nome), poi BASE. Con SENZA_GLUTINE si provano prima le parole senza glutine
+const corto = (x) => nomeI(x).split(" (")[0];
+// i valori di un ingrediente: prima ALIM (chiave, poi nome), poi BASE, poi i valori scritti nel ricettario (per)
 function ciboI(x) {
-  for (const s0 of (SENZA_GLUTINE && x.sg ? x.sg : []).concat(x.c)) {
+  for (const s0 of (SENZA_GLUTINE && x.sg ? x.sg : []).concat(x.c || [])) {
     const s = s0.toLowerCase(); if (ALIM[s]) return { k: s };
     const k = Object.keys(ALIM).find((k) => ALIM[k][0].toLowerCase().includes(s)); if (k) return { k };
     const b = baseVisibili().find(({ b }) => b[0].toLowerCase().includes(s)); if (b) return { x: { nome: b.b[0], per100: b.b[2].concat([0, 0, 0, 0, 0]) } };
   }
-  return null;
+  return x.per ? { x: { nome: nomeI(x), per100: x.per.concat([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]).slice(0, 10) } } : null;
 }
-// gli alimenti che l'atleta ha scritto nella sezione Ricette (restano salvati finché non li toglie)
-const ingR0 = () => (S.ricIng = S.ricIng || []);
-const usatiR = () => ingR0().map((n) => ({ n, x: casaL().find((c) => c.n.toLowerCase() === n.toLowerCase() && c.st < 2) }));
-const reI = (x) => ({ re: new RegExp(x.h, "i"), no: x.no ? new RegExp(x.no, "i") : null });
-const prendeI = (x, n) => { const { re, no } = reI(x); return re.test(n) && !(no && no.test(n)); };
+// gli alimenti scritti (prima della v74 erano solo nomi)
+const ingR0 = () => { S.ricIng = (S.ricIng || []).map((x) => (typeof x === "string" ? { n: x } : x)); return S.ricIng; };
+const usatiR = () => ingR0().map((v) => Object.assign({}, v, { x: casaL().find((c) => c.n.toLowerCase() === v.n.toLowerCase() && c.st < 2) }));
+const RE_I = {};
+const prendeI = (x, n) => { const k = x.h + "|" + (x.no || ""), z = RE_I[k] || (RE_I[k] = [new RegExp(x.h, "i"), x.no ? new RegExp(x.no, "i") : null]); return z[0].test(n) && !(z[1] && z[1].test(n)); };
 const trovaI = (x, H) => H.find((h) => prendeI(x, h.n)) || null;
+const qtaH = (h) => (h && h.q ? qT(h) : "");
 function statoR(r, H) {
-  const I = r.ing.map((x) => ({ x, ce: trovaI(x, H) })), ser = I.filter((i) => !i.x.base && !i.x.opz);
+  const I = r.ing.map((x) => ({ x, ce: trovaI(x, H) }));
   const usa = H.filter((h) => r.ing.some((x) => prendeI(x, h.n))).map((h) => h.n);
   const presto = I.filter((i) => i.ce && i.ce.x && prestoC(i.ce.x)).map((i) => i.ce.n);
-  return { r, I, usa, manca: ser.filter((i) => !i.ce), presto };
+  return { r, I, usa, presto, manca: I.filter((i) => !i.ce && !i.x.base && !i.x.opz && !i.x.ag), ag: I.filter((i) => !i.ce && i.x.ag) };
 }
-// le ricette che usano almeno uno degli alimenti scritti, a cui mancano al massimo due cose: prima quelle complete, poi quelle che ne usano di più
+const tipoOk = (r) => !RC.tipo || r.per === RC.tipo || (r.per === "cs" && (RC.tipo === "c" || RC.tipo === "s"));
+// prima le complete, poi quelle che usano più alimenti scritti; una ricetta deve usarne almeno uno
 function propR() {
   const H = usatiR();
-  return ricVis().filter((r) => !RC.tipo || r.per === RC.tipo).map((r) => statoR(r, H)).filter((m) => m.usa.length && m.manca.length <= 2)
-    .sort((a, b) => a.manca.length - b.manca.length || b.usa.length - a.usa.length || b.presto.length - a.presto.length);
+  return ricVis().filter(tipoOk).map((r) => statoR(r, H)).filter((m) => m.usa.length && m.manca.length <= 2)
+    .sort((a, b) => a.manca.length - b.manca.length || b.usa.length - a.usa.length || b.presto.length - a.presto.length || a.r.min - b.r.min);
 }
-const sconosciutiR = () => ingR0().filter((n) => !ricVis().some((r) => r.ing.some((x) => prendeI(x, n))));
-// idee da toccare per scrivere in fretta
-const IDEE_R = ["Pollo", "Manzo", "Macinato", "Pesce", "Salmone", "Tonno", "Uova", "Mozzarella", "Yogurt greco", "Bresaola", "Pasta", "Riso", "Patate", "Pane", "Ceci", "Zucchine", "Pomodori", "Broccoli", "Passata", "Avocado", "Banana"];
-// i grammi di oggi: ogni sezione sul suo obiettivo nel pasto scelto, tolto quello che portano gli ingredienti a grammi fissi della stessa sezione
-function grammiR(r, pid) {
-  const out = r.ing.map((x) => ({ x, it: ciboI(x), g: 0 })), p = pastoDi(pid);
+const sconosciutiR = () => ingR0().map((v) => v.n).filter((n) => !ricVis().some((r) => r.ing.some((x) => prendeI(x, n))));
+const IDEE_R = ["Pollo", "Tacchino", "Manzo", "Macinato", "Maiale", "Uova", "Salmone", "Tonno", "Merluzzo", "Gamberi", "Tofu", "Ricotta", "Feta", "Mozzarella", "Yogurt greco",
+  "Pasta", "Riso", "Patate", "Pane", "Quinoa", "Ceci", "Lenticchie", "Avena", "Zucchine", "Melanzane", "Peperoni", "Funghi", "Zucca", "Spinaci", "Broccoli", "Pomodori", "Avocado", "Banana"];
+// i grammi di oggi: ogni sezione sul suo obiettivo nel pasto scelto, tolto quello che portano gli ingredienti a grammi fissi.
+// Un alimento scritto con i grammi (es. pane 50 g) non si supera: o.lim = quanto ne voleva la ricetta. corto[s] = macro che resta scoperto
+function grammiR(r, pid, H) {
+  H = H || usatiR(); const p = pastoDi(pid), out = [], cort = {};
+  for (const x of r.ing) { const ce = trovaI(x, H); if (x.opz && !ce) continue; out.push({ x, ce, it: ciboI(x), g: 0 }); }
+  const tetto = (o) => { const h = o.ce; if (h && h.q && h.u === "g" && o.g > h.q) { o.lim = o.g; o.g = h.q; } };
   for (const s of ["p", "c", "g"]) {
     const V = out.filter((o) => o.it && o.x.s === s); if (!V.length) continue;
-    let T = bersaglioSlot(pid, s) || (p && p.sez[s] && p.sez[s].t[0]) || PREP_T[s];
-    for (const o of V) if (o.x.g) { o.g = o.x.g; T -= vecA({ ...o.it, g: o.g })[SEZ[s][1]]; }
-    T = Math.max(0, T); const L = V.filter((o) => !o.x.g), tot = L.reduce((n, o) => n + (o.x.q || 1), 0);
-    for (const o of L) o.g = grammi(a100(o.it), SEZ[s][1], (T * (o.x.q || 1)) / tot, optA(o.it)) || (o.it.k ? ALIM[o.it.k][1] : 100);
+    let T = bersaglioSlot(pid, s) || (p && p.sez[s] && p.sez[s].t[0]) || PREP_T[s]; const T0 = T, i = SEZ[s][1];
+    for (const o of V) if (o.x.g) { o.g = o.x.g; tetto(o); T -= vecA({ ...o.it, g: o.g })[i]; }
+    // le aggiunte fisse (1 uovo, il grana) non tolgono più del 40% all'ingrediente principale: sennò con obiettivi piccoli il piatto si svuota
+    const L = V.filter((o) => !o.x.g), tot = L.reduce((n, o) => n + (o.x.q || 1), 0); T = Math.max(0, T, L.length ? 0.6 * T0 : 0);
+    for (const o of L) { o.g = grammi(a100(o.it), i, (T * (o.x.q || 1)) / tot, optA(o.it)) || (o.it.k ? ALIM[o.it.k][1] : 100); if (o.x.max && o.g > o.x.max) o.g = o.x.max; tetto(o); }
+    const dato = V.reduce((n, o) => n + vecA({ ...o.it, g: o.g })[i], 0); if (L.some((o) => o.lim) && T0 - dato >= TOL[i - 1]) cort[s] = Math.round(T0 - dato);
   }
-  for (const o of out) if (o.x.s === "v") o.g = o.x.g || 150;
-  return out;
+  for (const o of out) if (o.x.s === "v") { o.g = o.x.g || 150; tetto(o); }
+  out.corto = cort; return out;
 }
 const pastoR = (r) => { const P = PER_R[r.per].filter((id) => pastoDi(id)), m = momentoOra(); return RCp && P.includes(RCp) ? RCp : P.includes(m) ? m : P[0]; };
 
-function cosaCucino() { RCp = null; apri(corpoCucino(), true); }
+function cosaCucino() { RCp = null; RC.tutte = 0; apri(corpoCucino(), true); }
 function corpoCucino() {
-  const H = ingR0(), M = propR(), G = [[0, "Puoi farla con quello che hai"], [1, "Ti manca una cosa"], [2, "Ti mancano due cose"]], gia = H.map((n) => n.toLowerCase());
+  const H = ingR0(), M = propR(), G = [[0, "Puoi farla con quello che hai"], [1, "Ti manca una cosa"], [2, "Ti mancano due cose"]], gia = H.map((v) => v.n.toLowerCase());
   const daCasa = casaL().filter((x) => x.st < 2 && !gia.includes(x.n.toLowerCase())), idee = IDEE_R.filter((n) => !gia.includes(n.toLowerCase()));
   const chip = (n, js) => `<button class="chip" data-n="${esc(n)}" onclick="${js}">+ ${esc(n)}</button>`;
-  let h = testaFoglio("Ricette") + `<p class="muto" style="margin:2px 0 8px">Scrivi gli alimenti che hai: l'app ti dice cosa puoi cucinarci. I grammi li calcola sul tuo piano, per il pasto che scegli.</p>
+  let h = testaFoglio("Ricette") + `<p class="muto" style="margin:2px 0 8px">Scrivi gli alimenti che hai, anche con i grammi: ti propongo cosa cucinarci, con i grammi giusti per il tuo piano.</p>
     <div class="eti">Cosa hai a disposizione</div>
-    <div class="riga"><input id="rcNuovo" placeholder="Es. pollo, riso, zucchine" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')piuR(this.value)">
+    <div class="riga"><input id="rcNuovo" placeholder="Es. pollo, zucchine, pane 50 g" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')piuR(this.value)">
       <button class="pri" style="flex:none;width:56px;padding:0;font-size:26px" aria-label="Aggiungi" onclick="piuR($('rcNuovo').value)">+</button></div>` +
-    (H.length ? `<div class="chips" style="margin-top:10px">${H.map((n, i) => `<button class="chip ok" aria-label="Togli ${esc(n)}" onclick="togliR(${i})">${esc(n)} ✕</button>`).join("")}<button class="chip" onclick="S.ricIng=[];salva();rifaiR()">Togli tutti</button></div>` : "");
-  // le idee: in alto quando non c'è ancora niente, in fondo quando ci sono già le ricette
+    (H.length ? `<div class="chips" style="margin-top:10px">${H.map((v, i) => `<button class="chip ok" aria-label="Togli ${esc(v.n)}" onclick="togliR(${i})">${esc(v.n)}${v.q ? " · " + qT(v) : ""} ✕</button>`).join("")}<button class="chip" onclick="S.ricIng=[];salva();rifaiR()">Togli tutti</button></div>` : "");
   const aggiungi = (idee.length ? `<div class="eti" style="margin-top:12px">${H.length ? "Aggiungi altro" : "Tocca per aggiungere"}</div><div class="chips">${idee.map((n) => chip(n, "piuR(this.dataset.n)")).join("")}</div>` : "") +
     (daCasa.length ? `<div class="eti" style="margin-top:12px">Dal frigo e dalla dispensa</div><div class="chips">${daCasa.map((x) => chip(x.n, "piuR(this.dataset.n)")).join("")}</div>` : "");
-  if (!H.length) return h + aggiungi + `<div class="card vuoto" style="margin-top:14px"><b>Inizia dagli alimenti</b>Scrivine due o tre, per esempio: pollo, riso, zucchine. Oppure toccali qui sopra.</div><button class="largo" onclick="chiudi()">Chiudi</button>`;
-  h += `<div class="chips" style="margin-top:14px">${[["", "Tutte"], ["p", "Pranzo e cena"], ["c", "Colazione"], ["s", "Spuntini"]].map(([k, t]) => `<button class="chip ${RC.tipo === k ? "ok" : ""}" onclick="RC.tipo='${k}';rifaiR()">${t}</button>`).join("")}</div>`;
+  if (!H.length) return h + aggiungi + `<div class="card vuoto" style="margin-top:14px"><b>Inizia dagli alimenti</b>Scrivine due o tre, per esempio: pollo, zucchine, pane 50 g. Oppure toccali qui sopra. Nel ricettario ci sono ${ricVis().length} ricette.</div><button class="largo" onclick="chiudi()">Chiudi</button>`;
+  h += `<div class="chips" style="margin-top:14px">${[["", "Tutte"], ["p", "Pranzo e cena"], ["c", "Colazione"], ["s", "Spuntini"]].map(([k, t]) => `<button class="chip ${RC.tipo === k ? "ok" : ""}" onclick="RC.tipo='${k}';RC.tutte=0;rifaiR()">${t}</button>`).join("")}</div>`;
   const ign = sconosciutiR();
   if (ign.length) h += `<p class="muto">Non ho ancora ricette con: <b>${esc(ign.join(", ").toLowerCase())}</b>.</p>`;
   if (!M.length) h += `<div class="card vuoto" style="margin-top:14px"><b>Nessuna ricetta</b>Con questi alimenti non trovo ricette a cui manchino meno di tre cose. Aggiungine un altro.</div>`;
+  const MAX = 12;
   for (const [n, t] of G) {
-    const L = M.filter((m) => m.manca.length === n); if (!L.length) continue;
-    h += `<h2>${t} <small class="muto">${L.length}</small></h2>` + L.map((m) => `<button class="blocco" onclick="apriR(${RICETTE.indexOf(m.r)})"><span><b>${esc(m.r.nome)}</b>
+    const L = M.filter((m) => m.manca.length === n); if (!L.length) continue; const vedi = RC.tutte & (1 << n) ? L : L.slice(0, MAX);
+    h += `<h2>${t} <small class="muto">${L.length}</small></h2>` + vedi.map((m) => `<button class="blocco" onclick="apriR(${RICETTE.indexOf(m.r)})"><span><b>${esc(m.r.nome)}</b>
       <small>${TIPO_R[m.r.per]} · ${m.r.min} min · usa ${esc(m.usa.join(", ").toLowerCase())}</small>
-      ${m.manca.length ? `<br><small class="muto">Manca: ${esc(m.manca.map((i) => nomeI(i.x).split(" (")[0].toLowerCase()).join(", "))}</small>` : ""}</span><em>›</em></button>`).join("");
+      ${m.manca.length ? `<br><small class="muto">Da comprare: ${esc(m.manca.map((i) => corto(i.x).toLowerCase()).join(", "))}</small>` : ""}
+      ${m.ag.length ? `<br><small class="muto">Aggiungi anche: ${esc(m.ag.map((i) => corto(i.x).toLowerCase()).join(", "))}</small>` : ""}</span><em>›</em></button>`).join("") +
+      (L.length > vedi.length ? `<button class="largo" onclick="RC.tutte|=${1 << n};rifaiR()">Mostra le altre ${L.length - vedi.length}</button>` : "");
   }
-  return h + aggiungi + `<p class="muto conta" style="margin-top:12px">Olio, sale, aglio e spezie li do per presenti.</p><button class="largo" onclick="chiudi()">Chiudi</button>`;
+  return h + aggiungi + `<p class="muto conta" style="margin-top:12px">Olio, sale, aglio, erbe e spezie li do per presenti.</p><button class="largo" onclick="chiudi()">Chiudi</button>`;
 }
 function rifaiR() { const f = $("foglio"), y = f.scrollTop; f.innerHTML = corpoCucino(); f.scrollTop = y; }
 function togliR(i) { ingR0().splice(i, 1); vib(); salva(); rifaiR(); }
 function piuR(t) {
-  const N = vociDa(t).map((v) => v.n); if (!N.length) { avvisa("Scrivi un alimento"); return; }
-  const L = ingR0(); for (const n of N) if (!L.some((x) => x.toLowerCase() === n.toLowerCase())) L.push(n);
+  const N = vociDa(t); if (!N.length) { avvisa("Scrivi un alimento"); return; }
+  const L = ingR0();
+  for (const v of N) { const g = L.find((x) => x.n.toLowerCase() === v.n.toLowerCase()); if (g) { if (v.q) { g.q = v.q; g.u = v.u; } } else L.push(v); }
   vib(); salva(); rifaiR(); const i = $("rcNuovo"); if (i) { i.value = ""; i.focus(); }
 }
 function apriR(n, tieniY) {
-  const r = RICETTE[n]; if (!r) return; const pid = pastoR(r), m = statoR(r, usatiR()), G = grammiR(r, pid);
+  const r = RICETTE[n]; if (!r) return; const pid = pastoR(r), H = usatiR(), m = statoR(r, H), G = grammiR(r, pid, H), pn = pastoDi(pid).nome.toLowerCase();
   const ing = G.filter((o) => o.it && o.g > 0), T = sommaIng(ing.map((o) => ({ ...o.it, g: o.g })));
-  const riga = (o, i) => { const ce = m.I[i].ce, q = ce && ce.x && ce.x.u === "g" && ce.x.q && ce.x.st < 2 && ce.x.q < o.g ? ` · ne hai ${qT(ce.x)}` : "";
-    const st = ce ? `<span style="color:var(--verde)">ce l'hai</span>${q}` : o.x.base ? "di solito c'è" : o.x.opz ? "facoltativo" : "<b>manca</b>";
+  const riga = (o) => {
+    const ce = o.ce, hq = ce && ce.q && ce.u === "g" ? ce.q : ce && ce.x && ce.x.u === "g" && ce.x.q ? ce.x.q : 0;
+    const st = o.lim ? `<span style="color:var(--verde)">ce l'hai</span> · usi tutti i ${it(hq)} g (la ricetta ne vorrebbe ${Math.round(o.lim)})`
+      : ce ? `<span style="color:var(--verde)">ce l'hai</span>${hq && hq > o.g ? ` · ne usi ${Math.round(o.g)} di ${it(hq)} g` : ""}`
+      : o.x.base ? "di solito c'è" : o.x.ag ? "da aggiungere: poca quantità" : "<b>da comprare</b>";
     return `<li><span><i class="tg tg-${o.x.s}"></i>${esc(nomeI(o.x))}<br><small class="muto">${st}</small></span><b>${o.it && o.g ? qtaA({ ...o.it, g: o.g }) : "q.b."}</b></li>`; };
-  const html = testaFoglio(esc(r.nome)) + `<p><span class="pillola">${TIPO_R[r.per]} · ${r.min} min</span></p>
-    <div class="eti">Per quale pasto</div>` + `<div class="chips">${PER_R[r.per].filter((id) => pastoDi(id)).map((id) => `<button class="chip ${pid === id ? "ok" : ""}" onclick="RCp='${id}';apriR(${n},1)">${pastoDi(id).nome}</button>`).join("")}</div>
-    <h2>Ingredienti</h2><div class="card pasto"><ul>${G.map(riga).join("")}</ul></div>
-    <p class="muto">In tutto: <b style="color:var(--testo)">${macroA(T)}</b>. Grammi a crudo, per una persona: coprono le sezioni di ${pastoDi(pid).nome.toLowerCase()} di oggi, come il meal prep.</p>
-    <h2>Come si fa</h2><div class="card"><ol style="margin:0;padding-left:20px">${r.passi.map((p) => `<li style="margin:4px 0">${esc(p)}</li>`).join("")}</ol></div>
-    <button class="pri largo grosso" onclick="mangiaR(${n})">Inserisci a ${pastoDi(pid).nome.toLowerCase()}</button>
-    <div class="g2" style="margin-top:10px"><button onclick="salvaR(${n})">Salva nel ricettario</button>${m.manca.length ? `<button onclick="spesaR(${n})">Manca: in spesa</button>` : `<button onclick="cosaCucino()">‹ Indietro</button>`}</div>
-    ${m.manca.length ? `<button class="largo" onclick="cosaCucino()">‹ Indietro</button>` : ""}`;
+  const fac = r.ing.filter((x) => x.opz && !trovaI(x, H)), cor = Object.entries(G.corto);
+  const html = testaFoglio(esc(r.nome)) + (r.idea ? `<p class="muto" style="margin:2px 0 6px">${esc(r.idea)}</p>` : "") + `<p><span class="pillola">${TIPO_R[r.per]} · ${r.min} min</span></p>
+    <div class="eti">Per quale pasto</div><div class="chips">${PER_R[r.per].filter((id) => pastoDi(id)).map((id) => `<button class="chip ${pid === id ? "ok" : ""}" onclick="RCp='${id}';apriR(${n},1)">${pastoDi(id).nome}</button>`).join("")}</div>
+    <h2>Ingredienti</h2><div class="card pasto"><ul>${G.map(riga).join("")}</ul></div>` +
+    (fac.length ? `<p class="muto">Se ce l'hai puoi aggiungere: ${esc(fac.map((x) => corto(x).toLowerCase()).join(", "))} (scrivilo tra i tuoi alimenti e lo conto).</p>` : "") +
+    (r.gusto ? `<p class="muto">Per insaporire: <b style="color:var(--testo)">${esc(r.gusto)}</b>.</p>` : "") +
+    `<p class="muto">In tutto: <b style="color:var(--testo)">${macroA(T)}</b>. Grammi a crudo, per una persona, sulle sezioni di ${pn} di oggi.</p>` +
+    (cor.length ? `<div class="card" style="margin-top:8px"><b>Con quello che hai</b><br><small>Restano scoperti ${cor.map(([s, g]) => g + " g di " + SEZ[s][2]).join(" e ")}: li recupera l'app nel resto della giornata. Se preferisci chiuderli qui, aggiungi ${cor.map(([s]) => s === "c" ? "un contorno di patate, pane o frutta" : s === "p" ? "un po' di yogurt greco, albume o bresaola" : "un filo d'olio o qualche mandorla").join(" e ")}.</small></div>` : "") +
+    `<h2>Come si fa</h2><div class="card"><ol style="margin:0;padding-left:20px">${r.passi.map((p) => `<li style="margin:4px 0">${esc(p)}</li>`).join("")}</ol></div>
+    <button class="pri largo grosso" onclick="mangiaR(${n})">Inserisci a ${pn}</button>
+    <div class="g2" style="margin-top:10px"><button onclick="salvaR(${n})">Salva nel ricettario</button>${m.manca.length || m.ag.length ? `<button onclick="spesaR(${n})">Quello che manca in spesa</button>` : `<button onclick="cosaCucino()">‹ Indietro</button>`}</div>
+    ${m.manca.length || m.ag.length ? `<button class="largo" onclick="cosaCucino()">‹ Indietro</button>` : ""}`;
   if (tieniY) { const f = $("foglio"), y = f.scrollTop; f.innerHTML = html; f.scrollTop = y; } else apri(html, true);
 }
 const ingR = (n) => { const r = RICETTE[n]; return grammiR(r, pastoR(r)).filter((o) => o.it && o.g > 0).map((o) => ({ ...o.it, g: o.g, s: o.x.s })); };
@@ -4600,7 +4520,7 @@ function mangiaR(n) { const r = RICETTE[n], pid = pastoR(r); inserisciPrep(pid, 
 function salvaR(n) { const r = RICETTE[n]; piatti().unshift({ id: Date.now(), nome: r.nome, ing: ingR(n) }); vib(); salva(); avvisa("Salvata nel ricettario: la ritrovi in Meal prep"); }
 function spesaR(n) {
   const m = statoR(RICETTE[n], usatiR()), L = listaS(), gia = L.map((x) => x.n.toLowerCase()); let k = 0;
-  for (const i of m.manca) { const t = nomeI(i.x).split(" (")[0]; if (!gia.includes(t.toLowerCase())) { L.push({ n: t }); k++; } }
+  for (const i of m.manca.concat(m.ag)) { const t = corto(i.x).replace(/^1 /, ""); if (!gia.includes(t.toLowerCase())) { L.push({ n: maiusc(t) }); gia.push(t.toLowerCase()); k++; } }
   vib(); salva(); avvisa(k ? (k === 1 ? "Aggiunto" : k + " cose aggiunte") + " alla lista della spesa" : "È già nella lista della spesa");
 }
 const slotCucina = () => `<button class="blocco slotP" onclick="cosaCucino()"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Ricette</b><small>Scrivi gli alimenti che hai: ti dico cosa puoi cucinare</small></span><em>›</em></button>`;
