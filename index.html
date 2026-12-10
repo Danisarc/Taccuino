@@ -259,6 +259,8 @@ ol.piano small.muto { font-size:12px; }
 /* home: blocchi del piano e numeri */
 .blocco { display:flex; align-items:center; gap:14px; width:100%; text-align:left; padding:14px; margin:10px 0; border-radius:22px; background:var(--card); min-height:76px; }
 .blocco i { flex:none; width:46px; height:46px; border-radius:15px; background:var(--verde3); color:var(--verde); display:flex; align-items:center; justify-content:center; }
+.blocco .ricTh { flex:none; width:64px; height:64px; border-radius:16px; background-size:cover; background-position:center; background-color:var(--card); }
+.ricFoto { height:190px; border-radius:20px; background-size:cover; background-position:center; margin:6px 0 10px; box-shadow:0 6px 20px rgba(0,0,0,.18); }
 .blocco svg { width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .blocco span { flex:1; min-width:0; } .blocco b { display:block; font-size:17px; } .blocco small { color:var(--muto); font-size:13px; }
 .blocco em { flex:none; font-style:normal; font-size:28px; color:var(--muto); line-height:1; padding-bottom:4px; }
@@ -1775,7 +1777,7 @@ const FAMIGLIE = [
   ["Uova", /^(albume|uova|uovo)/i],
   ["Salumi", /affettat|bresaola|prosciutto|speck|mortadella|salame/i],
   ["Pesce", /pesce|tonno|salmone|merluzzo|nasello|orata|branzino|spada|gamber|polpo|calamar|seppi|sgombro|alici|sardin|platessa|sogliola|trota|cozze|vongole/i],
-  ["Proteine in polvere, tofu e seitan", /whey|in polvere|tofu|seitan/i],
+  ["Proteine in polvere, tofu e seitan", /whey|in polvere|tofu|seitan|tempeh/i],
   ["Latte, yogurt e formaggi", /latte|yogurt|skyr|ricotta|mozzarella|primo sale|stracchino|crescenza|\bfeta\b|scamorza|provola|parmigiano|grana|burrata|gorgonzola|emmental|asiago|caciotta|pecorino|philadelphia|formagg|trueblend/i],
   ["Carne", /pollo|tacchino|manzo|vitello|maiale|coniglio|bistecca|hamburger|agnello|salsiccia|macinato|\bcarne\b|fettin|polpett|spezzatin/i],
   ["Legumi", /ceci|lenticchie|\bfagioli\b|piselli|\bfave\b|edamame/i],
@@ -3280,7 +3282,7 @@ function vEsporta() {
   <div class="g2"><button onclick="scarica()">Scarica copia</button><button onclick="$('imp').click()">Ripristina</button></div>
   <input type="file" id="imp" accept="application/json,.json" style="display:none" onchange="ripristina(this)">
   <p class="muto" style="margin-top:16px">Scheda v2.1 · alimentazione v3.0 · app <span class="verApp">${verApp}</span></p>
-  <p class="muto">Foto della home: Shixart1985, CC BY 2.0 · HaJunkiyada, CC BY-SA 4.0 · da Wikimedia Commons. Foto dei pasti: Douglas Perkins, CC BY 4.0 · T.Tseng, CC BY 2.0 · HaJunkiyada, CC BY-SA 4.0 · Ella Olsson, CC BY 2.0. Foto dei reparti: Samsule2, Peachyeung316, Bff, David Adam Kess, Maksym Kozlenko, CC BY-SA 4.0 · DryPot, CC BY-SA 3.0 · Ella Olsson, Karen and Brad Emerson, formulatehealth, CC BY 2.0 · Vyacheslav Argenberg, CC BY 4.0 · kakyusei, FULVIO_TOGNON, Alexschneider250, Baileynorwood, Hans Braxmeier, margenauer, Mx. Granger, CC0 · Jon Sullivan, pubblico dominio. Carattere dei titoli: Archivo, licenza OFL.</p>`;
+  <p class="muto">Foto della home: Shixart1985, CC BY 2.0 · HaJunkiyada, CC BY-SA 4.0 · da Wikimedia Commons. Foto dei pasti: Douglas Perkins, CC BY 4.0 · T.Tseng, CC BY 2.0 · HaJunkiyada, CC BY-SA 4.0 · Ella Olsson, CC BY 2.0. Foto dei reparti: Samsule2, Peachyeung316, Bff, David Adam Kess, Maksym Kozlenko, CC BY-SA 4.0 · DryPot, CC BY-SA 3.0 · Ella Olsson, Karen and Brad Emerson, formulatehealth, CC BY 2.0 · Vyacheslav Argenberg, CC BY 4.0 · kakyusei, FULVIO_TOGNON, Alexschneider250, Baileynorwood, Hans Braxmeier, margenauer, Mx. Granger, CC0 · Jon Sullivan, pubblico dominio. Carattere dei titoli: Archivo, licenza OFL. <a href="#" onclick="event.preventDefault();creditiRic()">Foto delle ricette</a>.</p>`;
 }
 async function copia() { try { await navigator.clipboard.writeText(testoCoach(daQuando())); avvisa("Copiato: incollalo nella chat"); } catch (e) { avvisa("Non riesco a copiare: seleziona il testo a mano"); } }
 async function condividi() { if (navigator.share) { try { await navigator.share({ title: "Arise", text: testoCoach(daQuando()) }); } catch (e) {} } else copia(); }
@@ -3684,7 +3686,7 @@ function infoEs(id) {
 let daHome = false;      // v70: alimento aperto dallo scanner della home, senza un pasto di partenza
 let bozza = null, flusso = null, tScan = null, dove = { p: "pra", s: "p" };      // dove: pasto e sezione in cui entra l'alimento che si sta aggiungendo
 function fermaCamera() { clearInterval(tScan); tScan = null; if (flusso) { flusso.getTracks().forEach((t) => t.stop()); flusso = null; } }
-const testaFoglio = (t) => `<div class="riga tra"><div class="nome" style="font-size:21px">${t}</div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>`;
+const testaFoglio = (t, x) => `<div class="riga tra"><div class="nome" style="font-size:21px">${t}</div><button class="ico" aria-label="${x ? "Torna indietro" : "Chiudi"}" onclick="${x || "chiudi()"}">✕</button></div>`;   // x: cosa fa la ✕ (di solito chiude)
 /* ============ SOSTITUZIONI E ALIMENTI SENZA CODICE ============
    "Nel piano ho X ma in casa ho Y": l'app calcola i grammi di Y che pareggiano X.
    Si pareggiano i carboidrati se X è un carboidrato, le proteine se è una proteina, i grassi se è quasi solo grasso
@@ -3867,7 +3869,7 @@ const SAGOME = {
     muscoli: "M101.5 97C112 92 128 92 138 99C139.5 108 134 119 124 122C114 124 104 122 101.5 118ZM142 83C151 85 157 93 157.5 104C157 114 155 121 153 125C149 119 144.5 112 142 104C140 97 140 89 142 83ZM147 130C151 127 156 129 158 135C159.5 144 159 153 157 159C153.5 161 150.5 159 149 155C147.5 146 146.5 137 147 130ZM151 174C156 170 161.5 173 164 181C166.5 192 168 206 168.5 221L163.5 223C161.5 208 157 191 152 180ZM102 128H113C115 128 116 129.5 116 131.5V138C116 140 115 141 113 141H102ZM102 145H113C115 145 116 146.5 116 148.5V155C116 157 115 158 113 158H102ZM102 162H112.5C114.5 162 115.5 163.5 115.5 165.5V172C115.5 174 114.5 175 112.5 175H102ZM102 179H112C114 179 115 181 114.5 184C113.5 194 109 204 102 211ZM106.5 234C116 229 130 231 134 241C135.5 260 133.5 284 129.5 303C126 311 118 313 113.5 309C109.5 290 106.5 258 106.5 234ZM114 347C120 343 129.5 345 132 353C133.5 366 131.5 382 128.5 396L117 398C113 382 112 362 114 347Z",
     linee: "M103 81C114 79.5 127 80 139 83M101 121C112 125.5 128 124 137.5 113M139 86C143 96 145.5 106 148 117M100 128V212M101 145H114.5M101 162H114M101 178H113.5M116.5 130C118 150 117 176 112.5 200M131.5 197C123 208 111 218 102.5 222M133.5 139L137.5 136M132.5 147L136.5 144.5M150.5 132C152.5 142 153.5 151 152.5 160M160.5 183C163.5 195 165.5 209 166.5 221M134 242C131.5 262 128.5 286 124.5 306M120.5 236C121.5 260 121.5 285 119.5 305M112 296C117.5 303 121.5 311 121 318M112.5 318C115 322 126 322 129 318M113 334C117 337 125 337 129 334M129 350C127 362 125 372 122.5 381M113.5 352C116.5 362 117.5 371 117 379M103.5 74L108 62M166 262V268M169.5 262V269M173 260V266",
     ombelico: [100, 186],
-    a: { spalle: [100, 97, 60.5], petto: [100, 116, 42], braccio: [152.5, 141, 9.5], avamb: [158.5, 181, 9.5], vita: [100, 181, 32.5], fianchi: [100, 222, 38.5], coscia: [121.5, 268, 17.5], polp: [122, 362, 14.5] } },
+    a: { spalle: [100, 94.5, 52.8], petto: [100, 109, 43], braccio: [155, 134, 8], avamb: [168.8, 174, 7.3], vita: [100, 163.5, 28.4], fianchi: [100, 211, 42], coscia: [125.8, 254, 18], polp: [131, 327, 13.8] } },
   donna: {
     d: "M99.5 58H108C108 64 108.5 68 110 71C117 75 125 78 132 80C141 82 147 89 148 100C149 110 148.5 120 147.5 128C149 138 150.5 150 150.5 160C150.5 166 151.5 170 153 174C156.5 184 158.5 198 159 212C159.5 220 160 226 160.5 231C163.5 236 165.5 246 165 256C164.5 264 161.5 271 158 272C155 272.5 153.5 268 153.5 262C153 256 152.5 250 151.5 246C150.5 240 150 236 150.5 231C149 218 146.5 200 143 186C141.5 179 140 173 139.5 168C138.5 156 137 142 135.5 130C134.5 122 133.5 116 132.5 112C134 120 134.5 130 132 140C129.5 150 125.5 160 124.5 170C124 178 126 186 130 196C135 206 140 214 141 226C142.5 244 140.5 266 135.5 288C132.5 302 129.5 312 128.5 322C128 330 129 336 130 342C132.5 352 133 366 131 380C129.5 392 127 402 126 410C126 414 127 417 129 420C132 423 135 425 135 427.5H112C110.5 424 111.5 418 112.5 412C112 400 109.5 388 109 374C108.5 362 109.5 352 110.5 344C111 336 110.5 328 109.5 320C107.5 300 104.5 264 101.5 230L99.5 228",
     testa: "M100 10C112 10 117.5 20 117.5 32C117.5 36 117 40 116 44C114.5 53 108 61 100 61.5C92 61 85.5 53 84 44C83 40 82.5 36 82.5 32C82.5 20 88 10 100 10Z",
@@ -3876,7 +3878,7 @@ const SAGOME = {
     muscoli: "M102.5 108C110 104 124 105 130.5 113C133 123 128 133 118 134C108 134.5 102.5 129 102.5 121ZM134 82C141 84 146 91 146.5 101C146.5 110 145.5 118 144 124C140 118 136 110 134.5 102C133 95 133 88 134 82ZM106 238C116 233 133 235 138 246C139 264 136.5 286 131.5 304C127.5 312 118 313 113 309C109 290 106 262 106 238ZM113 347C118.5 343 127.5 345 130 353C131.5 366 129.5 382 126.5 396L116 398C112 382 111 362 113 347Z",
     linee: "M103 81C112 79.5 122 80 131 83M133 86C136 96 138.5 106 140.5 116M100 140V172M130 200C122 212 110 222 102.5 226M129 252C127 276 123.5 296 119 311M111.5 318C114 322 125 322 128 318M112 334C116 337 124 337 128 334M127 351C125 364 123 374 120.5 383M103 74L107 62M155 262V268M158.5 262V269M162 260V266",
     ombelico: [100, 180],
-    a: { spalle: [100, 97, 50], petto: [100, 124, 36], braccio: [142.5, 141, 8.5], avamb: [148.5, 181, 9], vita: [100, 172, 26], fianchi: [100, 226, 43], coscia: [122, 270, 19], polp: [121, 362, 14] } },
+    a: { spalle: [100, 90.8, 48.8], petto: [100, 109, 34], braccio: [147, 127, 6.5], avamb: [160, 171, 6], vita: [100, 160, 28.4], fianchi: [100, 209, 42], coscia: [123.7, 247, 16.7], polp: [128.8, 327, 12.4] } },
 };
 const SAGOMA = SAGOME[APP.donna ? "donna" : "uomo"];
 const CORPO = CORPO_TUTTE.filter((m) => !(APP.misureNo || []).includes(m[0]));
@@ -3918,11 +3920,9 @@ function figuraCorpo() {
       <filter id="cIn" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="b"/>
         <feComposite in="SourceAlpha" in2="b" operator="arithmetic" k2="1" k3="-1" result="bordo"/><feFlood flood-color="#2a3285" flood-opacity=".7"/>
         <feComposite in2="bordo" operator="in" result="ombra"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ombra"/></feMerge></filter>
-      <filter id="cSf" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
-    ${dietro}<g transform="translate(${OX} 0)">${G.capelli ? `<path class="capelli" d="${G.capelli}"/>` : ""}
-      <g filter="url(#cIn)">${due("pelle", G.d)}<ellipse class="pelle" cx="81.5" cy="36" rx="2.6" ry="5.5"/><ellipse class="pelle" cx="118.5" cy="36" rx="2.6" ry="5.5"/><path class="pelle" d="${G.testa}"/></g>
-      <g filter="url(#cSf)">${due("musc", G.muscoli)}</g>${due("segni", G.linee)}
-      ${G.frangia ? `<path class="capelli" d="${G.frangia}"/>` : ""}<ellipse class="omb" cx="${G.ombelico[0]}" cy="${G.ombelico[1]}" rx="1.6" ry="2.4"/></g>
+      <clipPath id="cClip"><rect x="${OX - 22}" y="0" width="244" height="436" rx="22"/></clipPath></defs>
+    <image href="${PRE_R}img/corpo-${APP.donna ? "donna" : "uomo"}.jpg" x="${OX - 22}" y="0" width="244" height="436" preserveAspectRatio="xMidYMid slice" clip-path="url(#cClip)"/>
+    ${dietro}
     ${davanti}${eti}</svg>`;
 }
 function cardCorpo() {
@@ -4311,35 +4311,69 @@ function grammiR(r, pid, H) {
 }
 const pastoR = (r) => { const P = PER_R[r.per].filter((id) => pastoDi(id)), m = momentoOra(); return RCp && P.includes(RCp) ? RCp : P.includes(m) ? m : P[0]; };
 
-function cosaCucino() { RCp = null; RC.tutte = 0; apri(corpoCucino(), true); }
+function cosaCucino() { RCp = null; RC.tutte = 0; RC.vista = "scegli"; apri(corpoCucino(), true); }
+// v77 (richiesta di Daniele): prima si scelgono gli alimenti dai quattro riquadri (proteine, carboidrati, grassi, verdura e altro),
+// poi con "Mostra le ricette" si vedono le proposte. Toccare un alimento non apre più subito le ricette.
+const CAT_R = [["p", "Proteine", "coscia"], ["c", "Carboidrati", "pasta"], ["g", "Grassi", "avocado"], ["v", "Verdura e altro", "broccolo"]];
+let ING_CAT = null;
+function ingCat() {   // gli ingredienti del ricettario usati dalle ricette visibili, divisi per sezione, con il nome da mostrare
+  if (ING_CAT) return ING_CAT;
+  const usati = new Set(); for (const r of ricVis()) for (const x of r.ing) if (!x.base) usati.add(x.k);
+  const out = { p: [], c: [], g: [], v: [] }, visti = new Set();
+  for (const k of Object.keys(I_)) { if (!usati.has(k)) continue; const x = ri(k), n = corto(x);
+    if (/^\d/.test(n) || visti.has(n.toLowerCase()) || !out[x.s]) continue; visti.add(n.toLowerCase()); out[x.s].push({ k, n, x }); }
+  for (const s in out) out[s].sort((a, b) => a.n.localeCompare(b.n));
+  return (ING_CAT = out);
+}
+const haIng = (v) => ingR0().some((h) => prendeI(v.x, h.n));
+const nScelti = (s) => ingCat()[s].filter(haIng).length;
 function corpoCucino() {
-  const H = ingR0(), M = propR(), G = [[0, "Puoi farla con quello che hai"], [1, "Ti manca una cosa"], [2, "Ti mancano due cose"]], gia = H.map((v) => v.n.toLowerCase());
-  const daCasa = casaL().filter((x) => x.st < 2 && !gia.includes(x.n.toLowerCase())), idee = IDEE_R.filter((n) => !gia.includes(n.toLowerCase()));
-  const chip = (n, js) => `<button class="chip" data-n="${esc(n)}" onclick="${js}">+ ${esc(n)}</button>`;
-  let h = testaFoglio("Ricette") + `<p class="muto" style="margin:2px 0 8px">Scrivi gli alimenti che hai, anche con i grammi: ti propongo cosa cucinarci, con i grammi giusti per il tuo piano.</p>
-    <div class="eti">Cosa hai a disposizione</div>
+  const H = ingR0();
+  let h = testaFoglio("Ricette") + `<p class="muto" style="margin:2px 0 8px">Scegli gli alimenti che hai, poi tocca <b>Mostra le ricette</b>: ti propongo cosa cucinarci, con i grammi giusti per il tuo piano.</p>
+    <div class="catP">${CAT_R.map(([s, t, f]) => { const n = nScelti(s);
+      return `<button class="rep rdis" onclick="apri(corpoCatR('${s}'))"><i class="thC" style="background-image:${disegno(f)}"></i><b>${t}</b><small>${n ? n + (n === 1 ? " scelto" : " scelti") : ingCat()[s].length + " alimenti"}</small></button>`; }).join("")}</div>
+    <div class="eti" style="margin-top:12px">Oppure scrivilo, anche con i grammi</div>
     <div class="riga"><input id="rcNuovo" placeholder="Es. pollo, zucchine, pane 50 g" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')piuR(this.value)">
-      <button class="pri" style="flex:none;width:56px;padding:0;font-size:26px" aria-label="Aggiungi" onclick="piuR($('rcNuovo').value)">+</button></div>` +
-    (H.length ? `<div class="chips" style="margin-top:10px">${H.map((v, i) => `<button class="chip ok" aria-label="Togli ${esc(v.n)}" onclick="togliR(${i})">${esc(v.n)}${v.q ? " · " + qT(v) : ""} ✕</button>`).join("")}<button class="chip" onclick="S.ricIng=[];salva();rifaiR()">Togli tutti</button></div>` : "");
-  const aggiungi = (idee.length ? `<div class="eti" style="margin-top:12px">${H.length ? "Aggiungi altro" : "Tocca per aggiungere"}</div><div class="chips">${idee.map((n) => chip(n, "piuR(this.dataset.n)")).join("")}</div>` : "") +
-    (daCasa.length ? `<div class="eti" style="margin-top:12px">Dal frigo e dalla dispensa</div><div class="chips">${daCasa.map((x) => chip(x.n, "piuR(this.dataset.n)")).join("")}</div>` : "");
-  if (!H.length) return h + aggiungi + `<div class="card vuoto" style="margin-top:14px"><b>Inizia dagli alimenti</b>Scrivine due o tre, per esempio: pollo, zucchine, pane 50 g. Oppure toccali qui sopra. Nel ricettario ci sono ${ricVis().length} ricette.</div><button class="largo" onclick="chiudi()">Chiudi</button>`;
-  h += `<div class="chips" style="margin-top:14px">${[["", "Tutte"], ["p", "Pranzo e cena"], ["c", "Colazione"], ["s", "Spuntini"]].map(([k, t]) => `<button class="chip ${RC.tipo === k ? "ok" : ""}" onclick="RC.tipo='${k}';RC.tutte=0;rifaiR()">${t}</button>`).join("")}</div>`;
+      <button style="flex:none;width:56px;padding:0;font-size:26px" aria-label="Aggiungi" onclick="piuR($('rcNuovo').value)">+</button></div>`;
+  if (H.length) h += `<div class="eti" style="margin-top:12px">Hai scelto</div><div class="chips">${H.map((v, i) => `<button class="chip ok" aria-label="Togli ${esc(v.n)}" onclick="togliR(${i})">${esc(v.n)}${v.q ? " · " + qT(v) : ""} ✕</button>`).join("")}<button class="chip" onclick="S.ricIng=[];salva();rifaiR()">Togli tutti</button></div>
+      <p class="muto" style="margin-top:6px">Per dire quanto ne hai, scrivilo qui sopra con i grammi: "pane 50 g".</p>`;
+  return h + (H.length ? `<button class="pri largo" style="margin-top:14px" onclick="vediR()">Mostra le ricette</button>` : `<div class="card vuoto" style="margin-top:14px"><b>Inizia dagli alimenti</b>Tocca un riquadro e scegli quello che hai. Nel ricettario ci sono ${ricVis().length} ricette.</div>`) +
+    `<button class="largo" onclick="chiudi()">Chiudi</button>`;
+}
+function corpoCatR(s) {
+  const c = CAT_R.find((x) => x[0] === s), V = ingCat()[s];
+  // dentro la sezione gli alimenti sono divisi per tipo (carne, pesce, uova, latticini…), con le famiglie dei reparti
+  const FIX = [[/cocco|tahin/i, "mandorle"], [/cornflakes/i, "corn flakes"], [/radicchio|mais dolce/i, "verdura"], [/cacao/i, "cioccolato"]];   // nomi che le famiglie dei reparti mettono nel gruppo sbagliato
+  const G = perFamiglia(V.map((v, i) => Object.assign({ i }, v)), (v) => { const z = FIX.find(([re]) => re.test(v.n)); return z ? z[1] : v.n; }, s);
+  return testaFoglio(c[1], "apri(corpoCucino())") + `<p class="muto">Tocca quello che hai: puoi sceglierne quanti vuoi. Un altro tocco lo toglie.</p>` +
+    G.map((g) => `<div class="eti" style="margin-top:12px">${esc(g.f === "Altro" ? "Altro" : g.f)}</div><ul class="listaC">${g.el.map((v) => `<li class="spL ${haIng(v) ? "sel" : ""}" onclick="togR('${s}',${v.i},this)">${thC(v.n)}<span><b>${esc(v.n)}</b></span><i class="chkC"></i></li>`).join("")}</ul>`).join("") + `
+    <div class="g2" style="margin-top:12px"><button onclick="apri(corpoCucino())">‹ Indietro</button><button class="pri" onclick="apri(corpoCucino())">Fatto</button></div>`;
+}
+function togR(s, i, el) {
+  const v = ingCat()[s][i], L = ingR0(), j = L.findIndex((h) => prendeI(v.x, h.n));
+  if (j >= 0) { for (let k = L.length - 1; k >= 0; k--) if (prendeI(v.x, L[k].n)) L.splice(k, 1); } else L.push({ n: v.n });
+  vib(); salva(); if (el) el.classList.toggle("sel", j < 0);
+}
+function vediR() { RC.vista = "ricette"; RC.tutte = 0; apri(corpoRis()); }
+function corpoRis() {
+  const H = ingR0(), M = propR(), G = [[0, "Puoi farla con quello che hai"], [1, "Ti manca una cosa"], [2, "Ti mancano due cose"]];
+  let h = testaFoglio("Le ricette per te") + `<p class="muto" style="margin:2px 0 8px">Con: <b>${esc(H.map((v) => v.n + (v.q ? " " + qT(v) : "")).join(", ").toLowerCase())}</b></p>`;
+  h += `<div class="chips" style="margin-top:8px">${[["", "Tutte"], ["p", "Pranzo e cena"], ["c", "Colazione"], ["s", "Spuntini"]].map(([k, t]) => `<button class="chip ${RC.tipo === k ? "ok" : ""}" onclick="RC.tipo='${k}';RC.tutte=0;rifaiR()">${t}</button>`).join("")}</div>`;
   const ign = sconosciutiR();
   if (ign.length) h += `<p class="muto">Non ho ancora ricette con: <b>${esc(ign.join(", ").toLowerCase())}</b>.</p>`;
-  if (!M.length) h += `<div class="card vuoto" style="margin-top:14px"><b>Nessuna ricetta</b>Con questi alimenti non trovo ricette a cui manchino meno di tre cose. Aggiungine un altro.</div>`;
+  if (!M.length) h += `<div class="card vuoto" style="margin-top:14px"><b>Nessuna ricetta</b>Con questi alimenti non trovo ricette a cui manchino meno di tre cose. Torna indietro e aggiungine un altro.</div>`;
   const MAX = 12;
   for (const [n, t] of G) {
     const L = M.filter((m) => m.manca.length === n); if (!L.length) continue; const vedi = RC.tutte & (1 << n) ? L : L.slice(0, MAX);
-    h += `<h2>${t} <small class="muto">${L.length}</small></h2>` + vedi.map((m) => `<button class="blocco" onclick="apriR(${RICETTE.indexOf(m.r)})"><span><b>${esc(m.r.nome)}</b>
+    h += `<h2>${t} <small class="muto">${L.length}</small></h2>` + vedi.map((m) => `<button class="blocco" onclick="apriR(${RICETTE.indexOf(m.r)})"><i class="ricTh" style="background-image:${imgRic(m.r)}"></i><span><b>${esc(m.r.nome)}</b>
       <small>${TIPO_R[m.r.per]} · ${m.r.min} min · usa ${esc(m.usa.join(", ").toLowerCase())}</small>
       ${m.manca.length ? `<br><small class="muto">Da comprare: ${esc(m.manca.map((i) => corto(i.x).toLowerCase()).join(", "))}</small>` : ""}
       ${m.ag.length ? `<br><small class="muto">Aggiungi anche: ${esc(m.ag.map((i) => corto(i.x).toLowerCase()).join(", "))}</small>` : ""}</span><em>›</em></button>`).join("") +
       (L.length > vedi.length ? `<button class="largo" onclick="RC.tutte|=${1 << n};rifaiR()">Mostra le altre ${L.length - vedi.length}</button>` : "");
   }
-  return h + aggiungi + `<p class="muto conta" style="margin-top:12px">Olio, sale, aglio, erbe e spezie li do per presenti.</p><button class="largo" onclick="chiudi()">Chiudi</button>`;
+  return h + `<p class="muto conta" style="margin-top:12px">Olio, sale, aglio, erbe e spezie li do per presenti.</p><button class="largo" onclick="apri(corpoCucino())">‹ Indietro</button>`;
 }
-function rifaiR() { const f = $("foglio"), y = f.scrollTop; f.innerHTML = corpoCucino(); f.scrollTop = y; }
+function rifaiR() { const f = $("foglio"), y = f.scrollTop; f.innerHTML = RC.vista === "ricette" ? corpoRis() : corpoCucino(); f.scrollTop = y; }
 function togliR(i) { ingR0().splice(i, 1); vib(); salva(); rifaiR(); }
 function piuR(t) {
   const N = vociDa(t); if (!N.length) { avvisa("Scrivi un alimento"); return; }
@@ -4357,7 +4391,7 @@ function apriR(n, tieniY) {
       : o.x.base ? "di solito c'è" : o.x.ag ? "da aggiungere: poca quantità" : "<b>da comprare</b>";
     return `<li><span><i class="tg tg-${o.x.s}"></i>${esc(nomeI(o.x))}<br><small class="muto">${st}</small></span><b>${o.it && o.g ? qtaA({ ...o.it, g: o.g }) : "q.b."}</b></li>`; };
   const fac = r.ing.filter((x) => x.opz && !trovaI(x, H)), cor = Object.entries(G.corto);
-  const html = testaFoglio(esc(r.nome)) + (r.idea ? `<p class="muto" style="margin:2px 0 6px">${esc(r.idea)}</p>` : "") + `<p><span class="pillola">${TIPO_R[r.per]} · ${r.min} min</span></p>
+  const html = testaFoglio(esc(r.nome)) + `<div class="ricFoto" role="img" aria-label="${esc(r.nome)}" style="background-image:${imgRic(r)}"></div>` + (r.idea ? `<p class="muto" style="margin:2px 0 6px">${esc(r.idea)}</p>` : "") + `<p><span class="pillola">${TIPO_R[r.per]} · ${r.min} min</span></p>
     <div class="eti">Per quale pasto</div><div class="chips">${PER_R[r.per].filter((id) => pastoDi(id)).map((id) => `<button class="chip ${pid === id ? "ok" : ""}" onclick="RCp='${id}';apriR(${n},1)">${pastoDi(id).nome}</button>`).join("")}</div>
     <h2>Ingredienti</h2><div class="card pasto"><ul>${G.map(riga).join("")}</ul></div>` +
     (fac.length ? `<p class="muto">Se ce l'hai puoi aggiungere: ${esc(fac.map((x) => corto(x).toLowerCase()).join(", "))} (scrivilo tra i tuoi alimenti e lo conto).</p>` : "") +
@@ -4366,8 +4400,8 @@ function apriR(n, tieniY) {
     (cor.length ? `<div class="card" style="margin-top:8px"><b>Con quello che hai</b><br><small>Restano scoperti ${cor.map(([s, g]) => g + " g di " + SEZ[s][2]).join(" e ")}: li recupera l'app nel resto della giornata. Se preferisci chiuderli qui, aggiungi ${cor.map(([s]) => s === "c" ? "un contorno di patate, pane o frutta" : s === "p" ? "un po' di yogurt greco, albume o bresaola" : "un filo d'olio o qualche mandorla").join(" e ")}.</small></div>` : "") +
     `<h2>Come si fa</h2><div class="card"><ol style="margin:0;padding-left:20px">${r.passi.map((p) => `<li style="margin:4px 0">${esc(p)}</li>`).join("")}</ol></div>
     <button class="pri largo grosso" onclick="mangiaR(${n})">Inserisci a ${pn}</button>
-    <div class="g2" style="margin-top:10px"><button onclick="salvaR(${n})">Salva nel ricettario</button>${m.manca.length || m.ag.length ? `<button onclick="spesaR(${n})">Quello che manca in spesa</button>` : `<button onclick="cosaCucino()">‹ Indietro</button>`}</div>
-    ${m.manca.length || m.ag.length ? `<button class="largo" onclick="cosaCucino()">‹ Indietro</button>` : ""}`;
+    <div class="g2" style="margin-top:10px"><button onclick="salvaR(${n})">Salva nel ricettario</button>${m.manca.length || m.ag.length ? `<button onclick="spesaR(${n})">Quello che manca in spesa</button>` : `<button onclick="vediR()">‹ Indietro</button>`}</div>
+    ${m.manca.length || m.ag.length ? `<button class="largo" onclick="vediR()">‹ Indietro</button>` : ""}`;
   if (tieniY) { const f = $("foglio"), y = f.scrollTop; f.innerHTML = html; f.scrollTop = y; } else apri(html, true);
 }
 const ingR = (n) => { const r = RICETTE[n]; return grammiR(r, pastoR(r)).filter((o) => o.it && o.g > 0).map((o) => ({ ...o.it, g: o.g, s: o.x.s })); };
@@ -4379,6 +4413,35 @@ function spesaR(n) {
   vib(); salva(); avvisa(k ? (k === 1 ? "Aggiunto" : k + " cose aggiunte") + " alla lista della spesa" : "È già nella lista della spesa");
 }
 const slotCucina = () => `<button class="blocco slotP" onclick="cosaCucino()"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Ricette</b><small>Scrivi gli alimenti che hai: ti dico cosa puoi cucinare</small></span><em>›</em></button>`;
+
+/* ---- v76: IMMAGINI DELLE RICETTE. Foto con licenza libera dove c'è (FOTO_R in ricette.js, file in img/ric/), altrimenti un disegno del piatto
+        composto con i disegni degli alimenti (DIS): l'ingrediente principale grande al centro, fino a tre altri intorno, su un piatto (pranzo e cena)
+        o una ciotola (colazioni e spuntini). ---- */
+const PRE_R = /\/(rosa|umberto)\//.test(location.pathname) ? "../" : "";
+const disKey = (n) => { n = String(n || "").toLowerCase(); for (const [k, re] of DIS_RE) if (re.test(n)) return k; return DIS_FAM[famC(n)] || "piatto"; };
+const urlRic = {};
+function disegnoRic(r) {
+  if (urlRic[r.nome]) return urlRic[r.nome];
+  const ord = { p: 0, c: 1, v: 2, g: 3 }, K = [];
+  const I = r.ing.filter((x) => !(x.base && r.ing.length > 2)).sort((a, b) => (a.ag ? 1 : 0) + (a.opz ? 2 : 0) - (b.ag ? 1 : 0) - (b.opz ? 2 : 0) || ord[a.s] - ord[b.s]);
+  for (const x of I) { const k = disKey(nomeI(x)); if (k !== "piatto" && DIS[k] && !K.includes(k)) K.push(k); if (K.length === 4) break; }
+  const dolce = r.per !== "p", sf = dolce ? ["#FFE0B2", "#D9B4FF"] : ["#8EC5FF", "#D9B4FF"];
+  const pos = [[82, 40, 1.2], [36, 30, 0.78], [146, 22, 0.78], [150, 82, 0.78]];
+  const g = (k, [x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#2E2A33" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${DIS[k]}</g>`;
+  const fondo = dolce
+    ? `<ellipse cx="120" cy="128" rx="84" ry="14" fill="#0B1F4D" opacity=".12"/><path d="M34 70h172c0 40-38 64-86 64s-86-24-86-64z" fill="#FFFFFF" stroke="#2E2A33" stroke-width="2.6"/><ellipse cx="120" cy="70" rx="86" ry="18" fill="#F7F1E8" stroke="#2E2A33" stroke-width="2.6"/>`
+    : `<ellipse cx="120" cy="86" rx="98" ry="64" fill="#0B1F4D" opacity=".10"/><ellipse cx="120" cy="80" rx="96" ry="62" fill="#FFFFFF" stroke="#2E2A33" stroke-width="2.6"/><ellipse cx="120" cy="80" rx="74" ry="46" fill="#F7F1E8"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${sf[0]}"/><stop offset="1" stop-color="${sf[1]}"/></linearGradient></defs><rect width="240" height="160" fill="url(#f)"/>${fondo}${K.map((k, i) => g(k, dolce ? [[86, 22, 1.05], [40, 20, 0.7], [140, 14, 0.7], [150, 52, 0.62]][i] : pos[i])).join("")}</svg>`;
+  return (urlRic[r.nome] = "url('data:image/svg+xml," + encodeURIComponent(svg) + "')");
+}
+const fotoR = (r) => (typeof FOTO_R !== "undefined" && FOTO_R[r.nome] ? `url('${PRE_R}img/ric/${FOTO_R[r.nome][0]}.jpg')` : null);
+const imgRic = (r) => (fotoR(r) ? fotoR(r) + ", " : "") + disegnoRic(r);   // sotto la foto il disegno: se la foto non arriva (senza rete) si vede quello
+function creditiRic() {
+  const L = Object.entries(typeof FOTO_R !== "undefined" ? FOTO_R : {}).filter(([n, f]) => f[1] !== "IA" && ricVis().some((r) => r.nome === n)).sort((a, b) => a[0].localeCompare(b[0]));
+  apri(testaFoglio("Foto delle ricette") + `<p class="muto">Le foto vengono da Wikimedia Commons e hanno una licenza libera. Molte altre immagini sono generate con l'intelligenza artificiale: mostrano il piatto com'è di solito, non sono foto vere. Le ricette senza immagine hanno un disegno fatto con i loro ingredienti.</p>
+    <div class="card pasto"><ul>${L.map(([n, f]) => `<li><span>${esc(n)}<br><small class="muto">${esc(f[1])} · ${esc(f[2])}${f[3] ? ` · <a href="${esc(f[3])}" target="_blank" rel="noopener">Commons</a>` : ""}</small></span></li>`).join("") || `<li class="muto">Nessuna foto.</li>`}</ul></div>
+    <button class="largo" onclick="chiudi()">Chiudi</button>`, true);
+}
 
 /* ---- foto dei progressi: restano sul telefono, in IndexedDB (troppo grandi per localStorage). S.foto = [{d, posa}] è l'indice ---- */
 const POSE = [["fronte", "Fronte"], ["lato", "Lato"], ["retro", "Retro"]];
