@@ -4864,10 +4864,21 @@ const nomeFamR = (v) => { const z = FIX_R.find(([re]) => re.test(v.n)); return z
 const TIT_R = { p: "Che proteine hai?", c: "Che carboidrati hai?", g: "Che grassi hai?", v: "Che verdura hai?" };
 let N_RIC = null;
 const nRic = (k) => { if (!N_RIC) { N_RIC = {}; for (const r of ricVis()) for (const x of new Set(r.ing.map((y) => y.k))) N_RIC[x] = (N_RIC[x] || 0) + 1; } return N_RIC[k] || 0; };
+// v98 (Daniele: "perché in verdura metti dolci, latticini e legumi?"): nel ricettario cacao, latte e piselli stanno in "verdura e altro"
+// (sezione v = piccole aggiunte), ma nella scelta vanno nel gruppo del loro tipo: latte e piselli in Proteine, cacao in Carboidrati.
+// Si sposta solo dove si vedono (gruppoK, voceR); la ricetta e i grammi non cambiano.
+function gruppoK(k) {
+  const x = I_[k]; if (!x || x.s !== "v") return x ? x.s : "v";
+  const f = famiglia(nomeFamR({ n: corto(ri(k)) })); if (f === "Verdura") return "v";
+  return ["p", "c", "g"].find((q) => FAM_SEZ[q].includes(f)) || "v";
+}
+const tuttiR = () => ["p", "c", "g", "v"].flatMap((s) => ingCat()[s].map((v, i) => Object.assign({ i, s }, v)));
+const voceR = (g) => tuttiR().filter((v) => gruppoK(v.k) === g);
+const nSceltiR = (g) => voceR(g).filter(haIng).length;
 let SR = null;          // { s, G: tipi del gruppo, cat, q }
 function sceltaR(s) {
-  const V = ingCat()[s].map((v, i) => Object.assign({ i, s }, v)), G = perFamiglia(V, nomeFamR, s);
-  const cat = SR && SR.s === s && (SR.cat === "scelti" || G.some((g) => g.f === SR.cat)) ? SR.cat : nScelti(s) ? "scelti" : (G[0] || {}).f;
+  const V = voceR(s), G = perFamiglia(V, nomeFamR, s);
+  const cat = SR && SR.s === s && (SR.cat === "scelti" || G.some((g) => g.f === SR.cat)) ? SR.cat : nSceltiR(s) ? "scelti" : (G[0] || {}).f;
   SR = { s, G, cat, q: "" };
   const orbi = [["scelti", "Scelti", "scelti"]].concat(G.map((g) => [g.f, FAM_CORTO[g.f] || g.f, icoFam(g.f)]));
   apri(`<div class="sA">
@@ -4878,7 +4889,7 @@ function sceltaR(s) {
     <div class="g2" style="margin-top:16px"><button onclick="tornaCucino()">Fatto</button><button class="pri" onclick="RC.idea=0;vediR()">Mostra le ricette</button></div></div>`, true);
   listaR();
 }
-const contaR = (s) => { const n = nScelti(s); return n ? "· " + n + (n === 1 ? " scelto" : " scelti") : ""; };
+const contaR = (s) => { const n = nSceltiR(s); return n ? "· " + n + (n === 1 ? " scelto" : " scelti") : ""; };
 function catR(c) { if (!SR) return; SR.cat = c; SR.q = ""; const q = $("sRq"); if (q) q.value = ""; document.querySelectorAll("#sRorbi .sAorb").forEach((b) => b.classList.toggle("on", b.dataset.c === c)); vib(); listaR(); }
 function cercaR(q) { if (!SR) return; SR.q = String(q || "").toLowerCase().trim(); const o = $("sRorbi"); if (o) o.classList.toggle("spento", SR.q.length >= 2); listaR(); }
 const rigaR = (v) => { const on = haIng(v), n = nRic(v.k);
@@ -4886,11 +4897,11 @@ const rigaR = (v) => { const on = haIng(v), n = nRic(v.k);
 function listaR() {
   const b = $("sRlista"); if (!b || !SR) return; let h = "";
   if (SR.q.length >= 2) {
-    const T = ["p", "c", "g", "v"].flatMap((s) => ingCat()[s].map((v, i) => Object.assign({ i, s }, v))).filter((v) => v.n.toLowerCase().includes(SR.q)).slice(0, 40);
+    const T = tuttiR().filter((v) => v.n.toLowerCase().includes(SR.q)).slice(0, 40);
     h = `<div class="sAeti">Risultati <em>${T.length}</em></div>` + T.map(rigaR).join("") +
       `<button class="sAnuovo" onclick="piuSR()">+ Aggiungi «${esc(SR.q)}» come l'hai scritto</button>`;
   } else if (SR.cat === "scelti") {
-    const T = ingCat()[SR.s].map((v, i) => Object.assign({ i, s: SR.s }, v)).filter(haIng);
+    const T = voceR(SR.s).filter(haIng);
     h = `<div class="sAeti">Già scelti <em>${T.length}</em></div>` + (T.length ? T.map(rigaR).join("") : `<p class="muto" style="padding:4px 8px">Ancora niente: tocca un tipo qui sopra e accendi quello che hai.</p>`);
   } else { const g = SR.G.find((x) => x.f === SR.cat); if (g) h = `<div class="sAeti">${esc(g.f)} <em>${g.el.length}</em></div>` + g.el.map(rigaR).join(""); }
   b.innerHTML = h;
@@ -5662,7 +5673,7 @@ function togliRA(i) { ingR0().splice(i, 1); vib(); salva(); tieni(disegna); }
 function costA(box) {
   const cv = box.querySelector("canvas"), { x, w, h } = prepA(cv), cx = w / 2, cy = h / 2, D = Math.min(128, w / 2 - 50), R = 44;
   const per = { p: [], c: [], g: [], v: [] };
-  ingR0().forEach((v, i) => { const k = keyR(v.n), s0 = k ? I_[k].s : "v"; (per[s0] || per.v).push({ v, i }); });
+  ingR0().forEach((v, i) => { const k = keyR(v.n), s0 = k ? gruppoK(k) : "v"; (per[s0] || per.v).push({ v, i }); });
   const P = [], L = [];
   for (const [s0, nome, dx, dy] of GRUPPI_R) {
     const gx = cx + dx * D, gy = cy + dy * D, b = document.createElement("button"); b.className = "grA" + (per[s0].length ? " acceso" : "");
