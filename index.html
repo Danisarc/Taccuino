@@ -1023,22 +1023,14 @@ body[data-tema=scheda] .card, body[data-tema=scheda] .serie, body[data-tema=sche
 .puntoA::before, .puntoA::after { filter:none; will-change:transform, opacity; }
 .puntoA::before { background:radial-gradient(circle, var(--c) 0%, rgba(0,0,0,0) 58%); } .puntoA::after { background:radial-gradient(circle, var(--c) 0%, rgba(0,0,0,0) 52%); }
 #stelle, .scenaA canvas, .reteA canvas, .costA canvas, #nav.arise .sferaN canvas { transform:translateZ(0); }
-/* il punto che si accende e l'onda di luce */
-.nodoA.vaA .puntoA { animation:accendiA .36s cubic-bezier(.2,.8,.2,1) forwards; }
-@keyframes accendiA { to { transform:scale(2.4); box-shadow:0 0 14px 6px #fff, 0 0 50px 24px var(--c); } }
-.nodoA::after { content:""; position:absolute; left:-14px; top:-14px; width:28px; height:28px; border-radius:50%; border:2px solid var(--c); opacity:0; pointer-events:none; }
-.nodoA.vaA::after { animation:ondaA .55s cubic-bezier(.2,.8,.2,1) forwards; }
-@keyframes ondaA { 0% { opacity:1; transform:scale(1); } 100% { opacity:0; transform:scale(9); } }
+/* v82: il punto che si accende prima del volo (niente onda né lampo: non piacevano) */
+.nodoA.vaA .puntoA { animation:accendiA .15s ease-out forwards; }
+@keyframes accendiA { to { transform:scale(2.2); box-shadow:0 0 12px 5px #fff, 0 0 40px 18px var(--c); } }
 .nodoA.noA .puntoA { animation:noA .45s; } @keyframes noA { 20%, 60% { transform:translateX(-4px); } 40%, 80% { transform:translateX(4px); } }
-.esceA .nodoA:not(.vaA), .selA.esceA .ciaoA, .selA.esceA .aiA, .selA.esceA .selTop, .selA.esceA .aiutoA { transition:opacity .28s, transform .28s; opacity:0; transform:scale(.96); }
-.esceA .nodoA:not(.vaA) { transform:none; }
-#lampoA { position:fixed; width:0; height:0; z-index:40; pointer-events:none; }
-#lampoA::before { content:""; position:absolute; left:-70px; top:-70px; width:140px; height:140px; border-radius:50%; will-change:transform, opacity;
-  background:radial-gradient(circle, #fff 0%, var(--c) 7%, rgba(11,31,77,.97) 30%, rgba(8,23,58,.98) 62%, rgba(8,23,58,0) 71%); animation:lampoA .42s cubic-bezier(.4,0,.2,1) forwards; }
-@keyframes lampoA { 0% { transform:scale(.15); opacity:.9; } 100% { transform:scale(15); opacity:1; } }
-#lampoA.via::before { animation:lampoVia .5s ease-out forwards; } @keyframes lampoVia { from { transform:scale(15); opacity:1; } to { transform:scale(15); opacity:0; } }
+.fantasma.volo { z-index:6; overflow:visible; will-change:transform, opacity; }
 /* la pagina che entra: tutto sale dalla luce, gli elementi uno dopo l'altro */
-#vista.v-in { animation:entraA .5s cubic-bezier(.2,.8,.2,1); }
+#vista.v-in { animation:entraC .62s .2s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes entraC { from { opacity:0; transform:scale(.82); } }
 @keyframes entraA { from { opacity:0; transform:scale(.95); } }
 #vista.v-in .testaA { animation:suA .5s cubic-bezier(.2,.8,.2,1) both; }
 #vista.v-in .nutA > :not(.striscia), #vista.v-av .nutA > :not(.striscia), #vista.v-di .nutA > :not(.striscia), #vista.v-in .blocchiA > *, #vista.v-av .blocchiA > *, #vista.v-di .blocchiA > * { animation:suA .48s cubic-bezier(.2,.8,.2,1) both; }
@@ -1061,7 +1053,7 @@ body[data-tema=scheda] .card, body[data-tema=scheda] .serie, body[data-tema=sche
 .grA:active, .alA:active { transform:translate(-50%,-50%) scale(.85); }
 .spA path { transition:fill .2s, transform .2s; transform-origin:0 0; } .spA:active path { transform:scale(1.04); fill:rgba(142,197,255,.4); }
 .pasto.aperto { transition:border-color .35s, box-shadow .35s; }
-@media (prefers-reduced-motion:reduce) { #lampoA, .nodoA::after { display:none; } #vista.v-in, #vista .nutA > :not(.striscia), #vista .blocchiA > *, #doveA * { animation:none !important; } }
+@media (prefers-reduced-motion:reduce) { .fantasma.volo { display:none; } #vista.v-in, #vista .nutA > :not(.striscia), #vista .blocchiA > *, #doveA * { animation:none !important; } }
 </style>
 </head>
 <body>
@@ -1283,6 +1275,7 @@ function disegna() {
   v.innerHTML = (sezA !== "home" || S.corso ? testaA() : "") + { allena: vAllena, diario: vDiario, storico: vStorico, tecnica: vTecnica, esporta: vEsporta }[tab]();
   if (entrataA) { entrataA = false; dir = "in"; }        // v81: entrata in una sezione dalla home
   if (dir) { v.classList.remove("v-av", "v-di", "v-ca", "v-in"); void v.offsetWidth; v.classList.add("v-" + dir); }
+  if (dir === "in" && sezA !== "home" && $("nav").animate) $("nav").animate([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], { duration: 500, delay: 320, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
   muovi(v, prima); vistaPrima = { ch, pf, tab };
   navA(); const ca = $("costA"); if (ca) requestAnimationFrame(() => costA(ca)); const sh = $("scenaHome"); if (sh) requestAnimationFrame(() => scenaA(sh, { cy: 190, R: 58, pos: [[-90, 132], [50, 128], [130, 128]], sopra: [1, 0, 0] }));
   const inSeduta = tab === "allena" && !!S.corso;
@@ -5013,20 +5006,30 @@ function vaiVoce(k) {
   chiudi(); chiudiDove(true); vistaFoto = false; guida = null; schedaSel = null; giornoS = giornoC = null; pastoAperto = undefined; sub = null;
   VOCE_A[k](); vib(); disegna(); window.scrollTo(0, 0);
 }
-// v81: entrando in una sezione il punto si accende, un'onda di luce del suo colore riempie lo schermo e la pagina nuova sale da dentro la luce
+// v82 (scelta di Daniele, proposta C di anteprime/transizioni-1.html): "volo nella stella". Il punto toccato si accende, la home si ingrandisce
+// verso di lui e si dissolve, la pagina della sezione arriva da lontano (da 0,82) e si posa al suo posto.
 let entrando = false, entrataA = false;
 function entra(s) {
   const nodo = document.querySelector(`.nodoA[data-k="${s}"]`);
   if (s === "rou") { if (nodo) { nodo.classList.remove("noA"); void nodo.offsetWidth; nodo.classList.add("noA"); } vib(); avvisa("Routine è in manutenzione: arriva presto"); return; }
   if (entrando) return;
   if (CALMO || !nodo) { sezA = s; vaiVoce(SEZA[s].radice); return; }
-  entrando = true; vib();
-  const r = nodo.getBoundingClientRect(), L = document.createElement("div"); L.id = "lampoA"; L.style.setProperty("--c", SEZA[s].c);
-  L.style.left = r.left + "px"; L.style.top = r.top + "px"; document.body.appendChild(L);
-  nodo.classList.add("vaA"); (nodo.closest(".scenaA") || document.body).classList.add("esceA"); document.querySelector(".selA") && document.querySelector(".selA").classList.add("esceA");
-  setTimeout(() => { entrataA = true; sezA = s; vaiVoce(SEZA[s].radice); }, 330);
-  setTimeout(() => { L.classList.add("via"); }, 380);
-  setTimeout(() => { L.remove(); entrando = false; }, 900);
+  entrando = true; vib(); nodo.classList.add("vaA");
+  setTimeout(() => { const r = nodo.querySelector(".puntoA").getBoundingClientRect(); volaA($("vista"), r.left + r.width / 2, r.top + r.height / 2);
+    entrataA = true; sezA = s; vaiVoce(SEZA[s].radice); entrando = false; }, 150);
+}
+// la copia della home che vola verso il punto (le tele si copiano a mano: un clone di canvas nasce vuoto)
+function volaA(v, nx, ny) {
+  const g = document.createElement("div"); g.className = "fantasma volo"; g.setAttribute("aria-hidden", "true");
+  const rv = v.getBoundingClientRect(), cs = getComputedStyle(v);      // la copia si posa esattamente sopra la pagina vera
+  g.style.cssText = `top:${rv.top}px;left:${rv.left}px;width:${rv.width}px;height:${Math.max(rv.height, innerHeight)}px;right:auto;bottom:auto;margin:0;max-width:none;padding:0`;
+  const d = v.cloneNode(true); d.removeAttribute("id"); d.className = ""; d.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); d.style.padding = cs.padding; d.style.boxSizing = cs.boxSizing;
+  g.appendChild(d); const a = v.querySelectorAll("canvas"), b = d.querySelectorAll("canvas");
+  a.forEach((c, i) => { if (!b[i] || !c.width) return; b[i].width = c.width; b[i].height = c.height; try { b[i].getContext("2d").drawImage(c, 0, 0); } catch (e) {} });
+  document.body.appendChild(g); const r = g.getBoundingClientRect(); g.style.transformOrigin = `${nx - r.left}px ${ny - r.top}px`;
+  g.animate([{ transform: "scale(1)" }, { transform: "scale(8)" }], { duration: 700, easing: "cubic-bezier(.55,0,.85,.35)", fill: "forwards" });
+  g.animate([{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], { duration: 520, easing: "ease-in", fill: "forwards" });
+  setTimeout(() => g.remove(), 720);
 }
 function aHome() { if (!CALMO) entrataA = true; chiudi(); chiudiDove(true); sezA = "home"; tab = "allena"; sub = null; vistaFoto = false; guida = null; disegna(); window.scrollTo(0, 0); }
 
