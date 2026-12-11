@@ -794,6 +794,11 @@ button.scanH svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wid
 .rep.rdis { justify-content:flex-start; align-items:center; text-align:center; gap:2px; padding:10px 6px 9px; min-height:0; background:var(--card2); }
 .rep.rdis .thC { width:52px; height:52px; margin-bottom:5px; }
 .catP .rep.rdis { min-height:0; } .catP .rep.rdis .thC { width:64px; height:64px; }
+/* v96: icone a linee al posto dei disegni a colori: cerchio di luce trasparente, sta bene su tutte le palette (spesa, frigo, dispensa, ricette) */
+.thC { background-color:rgba(255,255,255,.07); background-size:52%; box-shadow:inset 0 0 0 1px rgba(234,242,255,.22), 0 0 14px rgba(142,197,255,.10); }
+.rep.rdis .thC, .catP .rep.rdis .thC { background-size:48%; }
+.vaso .corpo { background-size:46%; }
+.cosa.s2 .thC { filter:none; opacity:.55; }
 
 /* ============ v78: Arise in tre sezioni (home, barra con la sfera, acqua e scanner in alto) ============ */
 #stelle { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
@@ -2367,9 +2372,19 @@ const DIS_FAM = { mio: "codice", altro: "cestino", piano: "piatto", "Carne": "bi
   "Proteine in polvere, tofu e seitan": "shaker", "Legumi": "fagioli", "Patate": "patata", "Pane, gallette e prodotti da forno": "pane", "Pasta, riso e cereali": "pasta",
   "Frutta secca e semi": "mandorla", "Frutta": "mela", "Verdura": "broccolo", "Olio, olive e condimenti": "olio", "Dolci e creme": "cioccolato", "Birra e vino": "vino", "Altro": "piatto" };
 const urlDis = {};
+/* v96 (Arise, richiesta di Daniele: finire Nutrizione): i disegni a colori stonavano sul fondo scuro. Ogni disegno (DIS_RE, DIS_FAM restano
+   per riconoscere l'alimento) diventa un'icona a linee di ICO_A, chiara e sottile, come nella scelta dell'alimento (v95). DIS resta solo per le altre app. */
+const DIS2ICO = { bistecca: "carne", coscia: "coscia", salsiccia: "carne", pesce: "pesce", gambero: "pesce", scatola: "pesce", uovo: "uova", fetta: "salumi",
+  latte: "latte", yogurt: "latte", formaggio: "formaggio", shaker: "polveri", tofu: "polveri", fagioli: "legumi", patata: "patate", patatine: "patate",
+  pane: "pane", cracker: "pane", pizza: "pane", pasta: "pasta", riso: "ciotola", cereali: "ciotola", mandorla: "secca", barattolo: "barattolo", miele: "barattolo",
+  marmellata: "barattolo", salsa: "barattolo", pesto: "barattolo", olio: "olio", burro: "olio", olive: "olio", avocado: "olio", cioccolato: "dolci", biscotto: "dolci",
+  gelato: "dolci", birra: "bevande", vino: "bevande", mela: "frutta", banana: "frutta", arancia: "frutta", fragola: "frutta", uva: "frutta", kiwi: "frutta",
+  anguria: "frutta", pomodoro: "verdura", carota: "verdura", foglia: "verdura", broccolo: "verdura", zucchina: "verdura", peperone: "verdura", melanzana: "verdura",
+  fungo: "verdura", cipolla: "verdura", piatto: "piatto", cestino: "altro", codice: "mio" };
+const icoDi = (k) => ICO_A[DIS2ICO[k]] || ICO_A[k] || ICO_A.piatto;
 function disegno(k) {
-  if (!DIS[k]) k = "piatto";
-  return (urlDis[k] = urlDis[k] || "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g stroke="#2E2A33" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">' + DIS[k] + "</g></svg>") + "')");
+  if (!DIS2ICO[k] && !ICO_A[k]) k = "piatto";
+  return (urlDis[k] = urlDis[k] || "url('data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#E4EEFF" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">' + icoDi(k) + "</svg>") + "')");
 }
 function disegnoDi(nome) {
   const n = String(nome || "").toLowerCase();
@@ -2426,7 +2441,7 @@ const ICO_A = {
   salumi: '<circle cx="12" cy="12" r="7.5"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="14" r="1.3"/><circle cx="14" cy="9" r=".7"/>',
   polveri: '<path d="M7.5 9h9v11h-9zM9 4h6v5H9zM7.5 13h9"/>',
   legumi: '<ellipse cx="9" cy="10" rx="4.5" ry="3.2" transform="rotate(-20 9 10)"/><ellipse cx="15" cy="15" rx="4.5" ry="3.2" transform="rotate(-20 15 15)"/>',
-  pasta: '<path d="M4 8c2-2 4 2 6 0s4 2 6 0 3 1 4 0M4 12c2-2 4 2 6 0s4 2 6 0 3 1 4 0M4 16c2-2 4 2 6 0s4 2 6 0 3 1 4 0"/>',
+  pasta: '<path d="M3.5 14.5l6.2-8.6 3.2 2.3-6.2 8.6zM11 17.6l6.2-8.6 3.2 2.3-6.2 8.6z"/><path d="M5.5 13.3l3 2.1M13 16.4l3 2.1"/>',
   pane: '<path d="M4 13c0-4 3.5-7 8-7s8 3 8 7v5H4z"/><path d="M9 9l-1 3M13 8.5l-1 3M17 9.5l-1 2.5"/>',
   patate: '<path d="M6 9c2-4 9-5 12-1 3 4 0 10-5 10S3 15 6 9z"/><circle cx="10" cy="11" r=".6"/><circle cx="14" cy="14" r=".6"/>',
   frutta: '<path d="M12 8c-2-2-7-1.5-7 4 0 4 3 8 5 8 1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-4 5-8 0-5.5-5-6-7-4z"/><path d="M12 8c0-2 1-4 3-5"/>',
@@ -2436,6 +2451,12 @@ const ICO_A = {
   verdura: '<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l9-9"/>',
   bevande: '<path d="M7 4h10l-1.5 16h-7zM7.5 9h9"/>',
   altro: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  // v96: per Spesa, frigo, dispensa e ricette
+  coscia: '<path d="M15 3.5a5.5 5.5 0 014 8.6c-1.4 2-4 2.6-6 1.8l-3.4 3.4.9 1.4a1.6 1.6 0 01-2.6 1.8l-.5-.9-1 .1a1.6 1.6 0 01-.4-3.1l1.6-.4 3.3-3.4c-1-2.2-.6-5 1.3-6.7A5.4 5.4 0 0115 3.5z"/>',
+  formaggio: '<path d="M3 11l11-6 7 5v8H3z"/><path d="M3 11h18"/><circle cx="8" cy="14.5" r="1"/><circle cx="15.5" cy="15" r="1.3"/>',
+  ciotola: '<path d="M3.5 11h17a8.5 8.5 0 01-17 0z"/><path d="M7.5 11c.6-2 2.4-3.2 4.5-3.2s3.9 1.2 4.5 3.2"/>',
+  barattolo: '<path d="M7 8h10v11a1.5 1.5 0 01-1.5 1.5h-7A1.5 1.5 0 017 19z"/><path d="M8 4h8v4H8zM7 12.5h10"/>',
+  piatto: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
 };
 const FAM_ICO = { "Carne": "carne", "Pesce": "pesce", "Uova": "uova", "Latte, yogurt e formaggi": "latte", "Salumi": "salumi", "Proteine in polvere, tofu e seitan": "polveri",
   "Legumi": "legumi", "Pasta, riso e cereali": "pasta", "Pane, gallette e prodotti da forno": "pane", "Patate": "patate", "Frutta": "frutta", "Dolci e creme": "dolci",
@@ -4584,7 +4605,7 @@ function ciboPiano() {
   return [...m.values()];
 }
 const haDest = (dest, n) => { n = n.toLowerCase(); return dest === "s" ? listaS().some((x) => x.n.toLowerCase() === n) || mancaC().some(([x]) => x.n.toLowerCase() === n) : casaL().some((x) => x.d === dest && x.n.toLowerCase() === n); };
-const slotPiano = (dest) => `<button class="blocco slotP" onclick="apri(corpoPianoCat('${dest}'))"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Dal tuo piano</b><small>Proteine, carboidrati, grassi e verdura: scegli quello che ti serve</small></span><em>›</em></button>`;
+const slotPiano = (dest) => `<button class="blocco slotP" onclick="apri(corpoPianoCat('${dest}'))"><i class="thC" style="background-image:${disegno("piano")}"></i><span><b>Dal tuo piano</b><small>Proteine, carboidrati, grassi e verdura: scegli quello che ti serve</small></span><em>›</em></button>`;
 function corpoPianoCat(dest) {
   const P = ciboPiano();
   return testaFoglio("Dal tuo piano") + `<p class="muto">Scegli una categoria, poi tocca gli alimenti: vanno subito ${dest === "s" ? "nella lista della spesa" : idDove[dest]}.</p>
@@ -4982,7 +5003,7 @@ function spesaR(n) {
   for (const i of m.manca.concat(m.ag)) { const t = corto(i.x).replace(/^1 /, ""); if (!gia.includes(t.toLowerCase())) { L.push({ n: maiusc(t) }); gia.push(t.toLowerCase()); k++; } }
   vib(); salva(); avvisa(k ? (k === 1 ? "Aggiunto" : k + " cose aggiunte") + " alla lista della spesa" : "È già nella lista della spesa");
 }
-const slotCucina = () => `<button class="blocco slotP" onclick="cosaCucino()"><i class="thC" style="background-image:${disegno("piatto")}"></i><span><b>Ricette</b><small>Scrivi gli alimenti che hai: ti dico cosa puoi cucinare</small></span><em>›</em></button>`;
+const slotCucina = () => `<button class="blocco slotP" onclick="cosaCucino()"><i class="thC" style="background-image:${disegno("piano")}"></i><span><b>Ricette</b><small>Scrivi gli alimenti che hai: ti dico cosa puoi cucinare</small></span><em>›</em></button>`;
 
 /* ---- v76: IMMAGINI DELLE RICETTE. Foto con licenza libera dove c'è (FOTO_R in ricette.js, file in img/ric/), altrimenti un disegno del piatto
         composto con i disegni degli alimenti (DIS): l'ingrediente principale grande al centro, fino a tre altri intorno, su un piatto (pranzo e cena)
@@ -4990,18 +5011,20 @@ const slotCucina = () => `<button class="blocco slotP" onclick="cosaCucino()"><i
 const PRE_R = /\/(rosa|umberto)\//.test(location.pathname) ? "../" : "";
 const disKey = (n) => { n = String(n || "").toLowerCase(); for (const [k, re] of DIS_RE) if (re.test(n)) return k; return DIS_FAM[famC(n)] || "piatto"; };
 const urlRic = {};
-function disegnoRic(r) {
+function disegnoRic(r) {     // v96: niente piatto a colori: fondo blu notte con le icone a linee degli ingredienti
   if (urlRic[r.nome]) return urlRic[r.nome];
   const ord = { p: 0, c: 1, v: 2, g: 3 }, K = [];
   const I = r.ing.filter((x) => !(x.base && r.ing.length > 2)).sort((a, b) => (a.ag ? 1 : 0) + (a.opz ? 2 : 0) - (b.ag ? 1 : 0) - (b.opz ? 2 : 0) || ord[a.s] - ord[b.s]);
-  for (const x of I) { const k = disKey(nomeI(x)); if (k !== "piatto" && DIS[k] && !K.includes(k)) K.push(k); if (K.length === 4) break; }
-  const dolce = r.per !== "p", sf = dolce ? ["#FFE0B2", "#D9B4FF"] : ["#8EC5FF", "#D9B4FF"];
-  const pos = [[82, 40, 1.2], [36, 30, 0.78], [146, 22, 0.78], [150, 82, 0.78]];
-  const g = (k, [x, y, s]) => `<g transform="translate(${x} ${y}) scale(${s})" stroke="#2E2A33" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">${DIS[k]}</g>`;
-  const fondo = dolce
-    ? `<ellipse cx="120" cy="128" rx="84" ry="14" fill="#0B1F4D" opacity=".12"/><path d="M34 70h172c0 40-38 64-86 64s-86-24-86-64z" fill="#FFFFFF" stroke="#2E2A33" stroke-width="2.6"/><ellipse cx="120" cy="70" rx="86" ry="18" fill="#F7F1E8" stroke="#2E2A33" stroke-width="2.6"/>`
-    : `<ellipse cx="120" cy="86" rx="98" ry="64" fill="#0B1F4D" opacity=".10"/><ellipse cx="120" cy="80" rx="96" ry="62" fill="#FFFFFF" stroke="#2E2A33" stroke-width="2.6"/><ellipse cx="120" cy="80" rx="74" ry="46" fill="#F7F1E8"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${sf[0]}"/><stop offset="1" stop-color="${sf[1]}"/></linearGradient></defs><rect width="240" height="160" fill="url(#f)"/>${fondo}${K.map((k, i) => g(k, dolce ? [[86, 22, 1.05], [40, 20, 0.7], [140, 14, 0.7], [150, 52, 0.62]][i] : pos[i])).join("")}</svg>`;
+  for (const x of I) { const k = DIS2ICO[disKey(nomeI(x))] || "piatto"; if (k !== "piatto" && !K.includes(k)) K.push(k); if (K.length === 4) break; }
+  if (!K.length) K.push("piatto");
+  const dolce = r.per !== "p", lu = dolce ? "#FFE0B2" : "#8EC5FF";
+  const pos = [[[120, 80, 2.6]], [[88, 80, 2], [152, 80, 2]], [[120, 58, 1.8], [84, 100, 1.6], [156, 100, 1.6]], [[120, 50, 1.7], [76, 82, 1.5], [164, 82, 1.5], [120, 112, 1.5]]][K.length - 1];
+  const g = (k, [x, y, sc]) => `<circle cx="${x}" cy="${y}" r="${15 * sc}" fill="#0B1F4D" fill-opacity=".55" stroke="${lu}" stroke-opacity=".35" stroke-width="1"/><g transform="translate(${x - 12 * sc * .62} ${y - 12 * sc * .62}) scale(${sc * .62})" fill="none" stroke="#EAF2FF" stroke-width="${1.5 / (sc * .62) * 1.1}" stroke-linejoin="round" stroke-linecap="round">${ICO_A[k]}</g>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160"><defs><radialGradient id="f" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="${dolce ? "#3A2A5E" : "#1B3A7A"}"/><stop offset="1" stop-color="#060F2A"/></radialGradient>` +
+    `<radialGradient id="l" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${lu}" stop-opacity=".28"/><stop offset="1" stop-color="${lu}" stop-opacity="0"/></radialGradient></defs>` +
+    `<rect width="240" height="160" fill="url(#f)"/><circle cx="120" cy="80" r="78" fill="url(#l)"/><circle cx="120" cy="80" r="62" fill="none" stroke="${lu}" stroke-opacity=".18"/>` +
+    `<g fill="#EAF2FF" opacity=".5"><circle cx="22" cy="24" r=".9"/><circle cx="210" cy="30" r="1.1"/><circle cx="196" cy="136" r=".8"/><circle cx="36" cy="128" r="1"/><circle cx="58" cy="52" r=".6"/><circle cx="188" cy="70" r=".6"/></g>` +
+    K.map((k, n) => g(k, pos[n])).join("") + `</svg>`;
   return (urlRic[r.nome] = "url('data:image/svg+xml," + encodeURIComponent(svg) + "')");
 }
 const fotoR = (r) => (r.foto0 ? fotoR(r.foto0) : typeof FOTO_R !== "undefined" && FOTO_R[r.nome] ? `url('${PRE_R}img/ric/${FOTO_R[r.nome][0]}.jpg')` : null);
