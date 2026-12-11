@@ -4668,25 +4668,74 @@ const DOVE_T = { s: ["Spesa", "Cosa ti serve?"], f: ["Frigo", "Cosa metti in fri
 const contaC = (dest) => { const n = dest === "s" ? listaS().length : casaL().filter((x) => x.d === dest).length; return n ? "· " + n + (dest === "s" ? " in lista" : " dentro") : ""; };
 function sceltaC(dest) {
   const V = vociC(dest), fam = [...new Set(V.map((v) => v.f))].sort((a, b) => (CORSIE.indexOf(a) + 1 || 99) - (CORSIE.indexOf(b) + 1 || 99));
-  const orbi = [["piano", "Piano", "piano"]].concat(V.some((v) => v.mio) ? [["mio", "I miei", "mio"]] : [], fam.filter((f) => f !== "Altro").map((f) => [f, FAM_CORTO[f] || f, icoFam(f)]), fam.includes("Altro") ? [["Altro", "Altro", "altro"]] : []);
-  SC = { dest, V, cat: SC && SC.dest === dest && orbi.some((o) => o[0] === SC.cat) ? SC.cat : "piano", q: "" };
+  const nD = dentroC(dest).length;
+  const orbi = [["dentro", dest === "s" ? "In lista" : "Dentro", "scelti"], ["piano", "Piano", "piano"]].concat(V.some((v) => v.mio) ? [["mio", "I miei", "mio"]] : [], fam.filter((f) => f !== "Altro").map((f) => [f, FAM_CORTO[f] || f, icoFam(f)]), fam.includes("Altro") ? [["Altro", "Altro", "altro"]] : []);
+  SC = { dest, V, cat: SC && SC.dest === dest && orbi.some((o) => o[0] === SC.cat) ? SC.cat : nD ? "dentro" : "piano", q: "", n: null };
   apri(`<div class="sA">
     <div class="sAtesta"><div><small>In casa · ${DOVE_T[dest][0]} <span id="sCn">${contaC(dest)}</span></small><b>${DOVE_T[dest][1]}</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
     <div class="sAcerca"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="sCq" placeholder="Cerca o scrivi: riso 1 kg, uova 6" autocomplete="off" enterkeyhint="done" oninput="cercaC(this.value)" onkeydown="if(event.key==='Enter')scriviC(this.value)"></label></div>
     <div class="sAorbi${orbi.length > 10 ? " molti" : ""}" id="sCorbi">${orbi.map(([id, t, ic]) => `<button class="sAorb${id === SC.cat ? " on" : ""}" data-c="${esc(id)}" onclick="catC(this.dataset.c)"><span>${icoA(ic)}</span><b>${esc(t)}</b></button>`).join("")}</div>
     <div id="sClista"></div>
-    <p class="muto" style="margin:12px 6px 0">${dest === "c" ? "La data in cui l'hai congelato la metto io: oggi." : dest === "s" ? "Quello che sta finendo in casa è già nella spesa da solo." : "Quantità e scadenza: tocca la cosa dopo averla messa."}</p>
+    <p class="muto" style="margin:12px 6px 0">${dest === "c" ? "Tocca un alimento per scrivere quanto ne metti. La data del congelamento la metto io: oggi." : dest === "s" ? "Tocca un alimento per scrivere quanto ne compri. Quello che sta finendo in casa è già in lista da solo." : "Tocca un alimento per scrivere quantità e scadenza. Il cerchio a destra lo mette o lo toglie al volo."}</p>
     <button class="pri largo" style="margin-top:12px" onclick="chiudi()">Fatto</button></div>`, true);
   listaC();
 }
-function catC(c) { if (!SC) return; SC.cat = c; SC.q = ""; const q = $("sCq"); if (q) q.value = ""; document.querySelectorAll("#sCorbi .sAorb").forEach((b) => b.classList.toggle("on", b.dataset.c === c)); vib(); listaC(); }
-function cercaC(q) { if (!SC) return; SC.q = String(q || "").toLowerCase().trim(); const o = $("sCorbi"); if (o) o.classList.toggle("spento", SC.q.length >= 2); listaC(); }
-const rigaCs = (v) => `<button class="sAv sRv${haDest(SC.dest, v.n) ? " fatto" : ""}" data-n="${esc(v.n)}" onclick="togC(this)"><span class="o">${icoA(icoFam(v.f))}</span><span class="t"><b>${esc(v.n)}</b><small>${v.piano ? "nel tuo piano" : v.mio ? "tra i tuoi prodotti" : esc(FAM_CORTO[v.f] || v.f)}</small></span><i class="chkR"></i></button>`;
+function catC(c) { if (!SC) return; SC.cat = c; SC.n = null; const q = $("sCq"); if (q) q.value = ""; document.querySelectorAll("#sCorbi .sAorb").forEach((b) => b.classList.toggle("on", b.dataset.c === c)); vib(); listaC(); }
+function cercaC(q) { if (!SC) return; SC.n = null; const o = $("sCorbi"); if (o) o.classList.toggle("spento", String(q || "").trim().length >= 2); listaC(); }
+// v100 (Daniele: "non posso inserire le quantità e le cose che ci stavano prima"): "Dentro" mostra quello che c'è già, con la quantità;
+// toccando un alimento la riga si apre (dosaC): unità, numero con − e +, quantità veloci, scadenza (frigo e dispensa), Salva / Togli.
+// Il cerchio a destra mette o toglie al volo, senza quantità.
+const trovaC = (dest, n) => { n = String(n).toLowerCase(); return dest === "s" ? listaS().find((x) => x.n.toLowerCase() === n) || (mancaC().find(([x]) => x.n.toLowerCase() === n) || [])[0] : casaL().find((x) => x.d === dest && x.n.toLowerCase() === n); };
+const dentroC = (dest) => dest === "s" ? listaS().concat(mancaC().map(([x]) => x)) : casaL().filter((x) => x.d === dest);
+const uDef = (n) => { const f = famC(n); return /latte|bevanda|succo|acqua|birra|vino|kefir/i.test(n) ? "ml" : /Uova|Frutta/.test(f) || /\buov/i.test(n) ? "pz" : "g"; };
+const rigaCs = (v) => { const x = trovaC(SC.dest, v.n), ap = SC.n && SC.n.toLowerCase() === v.n.toLowerCase();
+  const sm = x ? (qT(x) ? qT(x) + " · " : "") + (SC.dest === "s" ? (x.st ? "manca in casa" : "in lista") : x.st ? statoT[x.st] : "c'è") + (x.sc ? " · " + scadeT(x) : "")
+    : v.piano ? "nel tuo piano" : v.mio ? "tra i tuoi prodotti" : esc(FAM_CORTO[v.f] || v.f);
+  return `<button class="sAv sRv${x ? " fatto" : ""}${ap ? " aperta" : ""}" data-n="${esc(v.n)}" onclick="apriC(this.dataset.n)"><span class="o">${icoA(icoFam(v.f))}</span><span class="t"><b>${esc(v.n)}</b><small>${sm}</small></span><i class="chkR" role="button" aria-label="${x ? "Togli" : "Metti"}" onclick="event.stopPropagation();togC(this.parentNode)"></i></button>` + (ap ? dosaC(v, x) : ""); };
+const STEP_C = { pz: 1, g: 50, ml: 100 }, RAP_C = { pz: [1, 2, 4, 6, 12], g: [100, 250, 500, 1000], ml: [250, 500, 1000, 1500] };
+function dosaC(v, x) {
+  const u = SC.u, sp = SC.dest === "s", cong = SC.dest === "c";
+  const chipD = (g, t) => { const val = g == null ? "" : meno(oggi(), -g); return `<button class="${(SC.sc || "") === val ? "on" : ""}" onclick="SC.sc='${val}';listaC()">${t}</button>`; };
+  return `<div class="sAdosa">
+    <div class="sArap">${Object.entries({ pz: "Pezzi", g: "Grammi", ml: "Ml" }).map(([k, t]) => `<button class="${u === k ? "on" : ""}" onclick="unC('${k}')">${t}</button>`).join("")}</div>
+    <div class="sAstep"><button aria-label="Meno" onclick="pmC(-1)">−</button><label><input id="cQ" type="number" inputmode="decimal" min="0" step="any" value="${SC.q || ""}" placeholder="—" oninput="SC.q=this.value" onkeydown="if(event.key==='Enter')okC()"><span>${{ pz: "pz", g: "g", ml: "ml" }[u]}</span></label><button aria-label="Più" onclick="pmC(1)">+</button></div>
+    <div class="sArap">${RAP_C[u].map((q) => `<button class="${+SC.q === q ? "on" : ""}" onclick="SC.q=${q};listaC()">${qT({ q, u })}</button>`).join("")}</div>
+    ${sp || cong ? "" : `<div class="sApz" style="margin:6px 0 6px">Scadenza, se vuoi</div><div class="sArap">${chipD(null, "Nessuna")}${chipD(2, "2 giorni")}${chipD(5, "5 giorni")}${chipD(7, "1 settimana")}${chipD(30, "1 mese")}</div>`}
+    ${cong ? `<p class="muto" style="text-align:center;margin:0 0 8px">Data del congelamento: ${x && x.cg ? daQuanto(x.cg) : "oggi"}.</p>` : ""}
+    <div class="g2">${x ? `<button class="per" onclick="togliC()">Togli</button>` : `<button onclick="SC.n=null;listaC()">Annulla</button>`}<button class="pri sAok" style="margin-top:0" onclick="okC()">${x ? "Salva" : "Aggiungi"}</button></div></div>`;
+}
+function apriC(n) {
+  if (!SC) return; if (SC.n && SC.n.toLowerCase() === n.toLowerCase()) { SC.n = null; listaC(); return; }
+  const x = trovaC(SC.dest, n); SC.n = n; SC.u = (x && x.u) || uDef(n); SC.q = (x && x.q) || ""; SC.sc = (x && x.sc) || ""; vib(); listaC();
+  requestAnimationFrame(() => { const d = document.querySelector("#sClista .sAdosa"); if (d) d.scrollIntoView({ block: "nearest", behavior: CALMO ? "auto" : "smooth" }); });
+}
+function unC(u) { const i = $("cQ"); SC.q = i ? i.value : SC.q; SC.u = u; listaC(); }
+function pmC(d) { const i = $("cQ"), v = parseFloat(String(i.value).replace(",", ".")) || 0; SC.q = Math.max(0, Math.round((v + d * STEP_C[SC.u]) * 10) / 10) || ""; i.value = SC.q; vib(); }
+function okC() {
+  if (!SC || !SC.n) return; const i = $("cQ"); if (i) SC.q = i.value;
+  let x = trovaC(SC.dest, SC.n), nuovo = !x;
+  if (!x) { if (SC.dest === "s") { x = { n: SC.n }; listaS().push(x); } else { x = Object.assign({ n: SC.n, d: SC.dest, st: 0 }, SC.dest === "c" ? { cg: oggi() } : {}); casaL().push(x); } }
+  const q = parseFloat(String(SC.q).replace(",", ".")); if (q > 0) { x.q = q; x.u = SC.u; } else { delete x.q; delete x.u; }
+  if (SC.dest === "f" || SC.dest === "p") { if (SC.sc) x.sc = SC.sc; else delete x.sc; }
+  if (!nuovo && SC.dest !== "s") { x.st = 0; x.k = 0; }
+  vib(); salva(); tieni(disegna); avvisa(nuovo ? x.n + (SC.dest === "s" ? " in lista" : " " + idDove[SC.dest]) : "Salvato");
+  SC.n = null; listaC(); const c = $("sCn"); if (c) c.textContent = contaC(SC.dest);
+}
+function togliC() {
+  if (!SC || !SC.n) return; const x = trovaC(SC.dest, SC.n); if (!x) return;
+  if (SC.dest === "s") { const L = listaS(), i = L.indexOf(x); if (i < 0) { avvisa("Manca in casa: si toglie segnandolo come presente"); return; } L.splice(i, 1); }
+  else casaL().splice(casaL().indexOf(x), 1);
+  vib(); salva(); tieni(disegna); SC.n = null; listaC(); const c = $("sCn"); if (c) c.textContent = contaC(SC.dest);
+}
 function listaC() {
   const b = $("sClista"); if (!b || !SC) return; let h;
-  if (SC.q.length >= 2) {
-    const q = SC.q.split(/[,\d]/)[0].trim(), T = q.length >= 2 ? SC.V.filter((v) => v.n.toLowerCase().includes(q)).slice(0, 40) : [];
+  const qs = (($("sCq") || {}).value || "").toLowerCase().trim();
+  if (qs.length >= 2) {
+    const q = qs.split(/[,\d]/)[0].trim(), T = q.length >= 2 ? SC.V.filter((v) => v.n.toLowerCase().includes(q)).slice(0, 40) : [];
     h = `<div class="sAeti">Risultati <em>${T.length}</em></div>` + T.map(rigaCs).join("") + `<button class="sAnuovo" onclick="scriviC($('sCq').value)">+ Aggiungi «${esc($("sCq").value.trim())}» come l'hai scritto</button>`;
+  } else if (SC.cat === "dentro") {
+    const D = dentroC(SC.dest).map((x) => SC.V.find((v) => v.n.toLowerCase() === x.n.toLowerCase()) || { n: x.n, f: famC(x.n) });
+    h = `<div class="sAeti">${SC.dest === "s" ? "In lista" : "Già " + idDove[SC.dest]} <em>${D.length}</em></div>` + (D.length ? gruppiC(D).map((g) => `<div class="sAsub">${esc(g.f)}</div>` + g.el.map(rigaCs).join("")).join("") : `<p class="muto" style="padding:4px 8px">Ancora niente: scegli dal piano o dai tipi qui sopra, oppure scrivi.</p>`);
   } else {
     const T = SC.cat === "piano" ? SC.V.filter((v) => v.piano) : SC.cat === "mio" ? SC.V.filter((v) => v.mio) : SC.V.filter((v) => v.f === SC.cat);
     const t = SC.cat === "piano" ? "Nel tuo piano" : SC.cat === "mio" ? "I tuoi prodotti" : SC.cat;
@@ -4705,7 +4754,7 @@ function mettiTogliC(dest, n) {        // true = messo, false = tolto, null = ni
   const C = casaL(), i = C.findIndex((x) => x.d === dest && x.n.toLowerCase() === k);
   if (i >= 0) { C.splice(i, 1); return false; } C.push(Object.assign({ n, d: dest, st: 0 }, dest === "c" ? { cg: oggi() } : {})); return true;
 }
-function togC(el) { if (!SC) return; const r = mettiTogliC(SC.dest, el.dataset.n); if (r === null) return; el.classList.toggle("fatto", r); vib(); salva(); tieni(disegna); const n = $("sCn"); if (n) n.textContent = contaC(SC.dest); }
+function togC(el) { if (!SC) return; const r = mettiTogliC(SC.dest, el.dataset.n); if (r === null) return; vib(); salva(); tieni(disegna); listaC(); const n = $("sCn"); if (n) n.textContent = contaC(SC.dest); }
 function scriviC(t) {
   if (!SC) return; const N = vociDa(t); if (!N.length) { avvisa("Scrivi cosa vuoi aggiungere"); return; }
   let n = 0;
