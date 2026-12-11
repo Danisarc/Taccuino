@@ -816,7 +816,7 @@ body.homeA { padding-bottom:0; }
 @keyframes pulsaA { 50% { opacity:.3; transform:scale(.7); } }
 .scenaA { position:relative; height:400px; margin:6px -16px 0; }
 .scenaA canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
-.nodoA { position:absolute; width:0; height:0; padding:0; min-height:0; border:0; background:none; box-shadow:none; transform:none; }
+.nodoA { position:absolute; left:0; top:0; width:0; height:0; will-change:transform; padding:0; min-height:0; border:0; background:none; box-shadow:none; transform:none; }
 .nodoA::before { content:""; position:absolute; left:-46px; top:-46px; width:92px; height:92px; border-radius:50%; }
 .puntoA { position:absolute; left:-6px; top:-6px; width:12px; height:12px; border-radius:50%; background:#fff; box-shadow:0 0 8px 2px #fff, 0 0 18px 6px var(--c); }
 .puntoA::before, .puntoA::after { content:""; position:absolute; left:50%; top:50%; border-radius:50%; pointer-events:none; transform:translate(-50%,-50%); }
@@ -1024,12 +1024,13 @@ body[data-tema=scheda] .card, body[data-tema=scheda] .serie, body[data-tema=sche
 .puntoA::before { background:radial-gradient(circle, var(--c) 0%, rgba(0,0,0,0) 58%); } .puntoA::after { background:radial-gradient(circle, var(--c) 0%, rgba(0,0,0,0) 52%); }
 #stelle, .scenaA canvas, .reteA canvas, .costA canvas, #nav.arise .sferaN canvas { transform:translateZ(0); }
 /* v82: il punto che si accende prima del volo (niente onda né lampo: non piacevano) */
-.nodoA.vaA .puntoA { animation:accendiA .15s ease-out forwards; }
-@keyframes accendiA { to { transform:scale(2.2); box-shadow:0 0 12px 5px #fff, 0 0 40px 18px var(--c); } }
+.nodoA.vaA .puntoA { animation:accendiA .35s cubic-bezier(.2,.8,.2,1) forwards; }
+@keyframes accendiA { 40% { transform:scale(2.6); } to { transform:scale(2.1); } }
 .nodoA.noA .puntoA { animation:noA .45s; } @keyframes noA { 20%, 60% { transform:translateX(-4px); } 40%, 80% { transform:translateX(4px); } }
-.voloA { position:fixed; z-index:2; margin:0; pointer-events:none; will-change:transform, opacity; }
-#vista.attesa { opacity:0; } #vista.attesa, #vista.attesa * { animation-play-state:paused !important; }
-body:has(#vista.attesa) #nav { opacity:0; }
+.voloA { position:fixed; z-index:2; margin:0; pointer-events:none; }
+.lucevA { position:fixed; z-index:3; pointer-events:none; }
+#vista.attesa { opacity:.002; } #vista.attesa, #vista.attesa * { animation-play-state:paused !important; }
+body.attesaA #nav { opacity:0; }
 /* la pagina che entra: tutto sale dalla luce, gli elementi uno dopo l'altro */
 #vista.v-in { animation:entraC .55s cubic-bezier(.16,1,.3,1) both; }
 @keyframes entraC { from { opacity:0; transform:scale(.86); } }
@@ -5009,26 +5010,45 @@ function vaiVoce(k) {
   chiudi(); chiudiDove(true); vistaFoto = false; guida = null; schedaSel = null; giornoS = giornoC = null; pastoAperto = undefined; sub = null;
   VOCE_A[k](); vib(); disegna(); window.scrollTo(0, 0);
 }
-// v83 (proposta C di anteprime/transizioni-1.html, scelta di Daniele): "volo nella stella". La home vera si stacca (perde l'id "vista",
-// resta ferma dov'è) e vola verso il punto toccato, sul compositore; intanto, nascosta, si disegna la sezione in un #vista nuovo, che
-// parte solo quando la home è sparita (classe "attesa": invisibile, animazioni in pausa). Niente copie del DOM, niente lavoro al tocco.
-let entrando = false, entrataA = false;
+// v85 (proposta C di anteprime/transizioni-1.html, scelta di Daniele): "volo nella stella", tutto sul compositore del telefono.
+// Le tele (scena della home e stelle) smettono di ridisegnarsi e si ingrandiscono come immagini ferme verso il punto toccato; i punti
+// scappano verso l'esterno, le scritte svaniscono. Sono solo trasformazioni e opacità di elementi già pronti: il telefono le muove senza
+// ridisegnare niente, anche mentre il filo principale prepara la sezione (che si disegna DOPO l'avvio del movimento, non prima).
+// Prima (v82-v84) si ingrandiva l'intera pagina (ridisegno enorme) o si disegnava la sezione al tocco: era lo scatto.
+let entrando = false, entrataA = false, voloA = null;
+const VOLO = 620, ARRIVO = 600;
 function entra(s) {
   const nodo = document.querySelector(`.nodoA[data-k="${s}"]`);
   if (s === "rou") { if (nodo) { nodo.classList.remove("noA"); void nodo.offsetWidth; nodo.classList.add("noA"); } vib(); avvisa("Routine è in manutenzione: arriva presto"); return; }
   if (entrando) return;
   const v = $("vista");
   if (CALMO || !nodo || !v.animate) { sezA = s; vaiVoce(SEZA[s].radice); return; }
-  entrando = true; vib(); nodo.classList.add("vaA");
-  const p = nodo.querySelector(".puntoA").getBoundingClientRect(), rv = v.getBoundingClientRect();
-  v.removeAttribute("id"); v.className = "voloA";
-  v.style.cssText = `top:${rv.top}px;left:${rv.left}px;width:${rv.width}px;transform-origin:${p.left + p.width / 2 - rv.left}px ${p.top + p.height / 2 - rv.top}px`;
-  const n = document.createElement("div"); n.id = "vista"; n.className = "attesa"; v.after(n);
-  const a1 = v.animate([{ transform: "scale(1)" }, { transform: "scale(1.08)", offset: 0.2 }, { transform: "scale(3)" }], { duration: 600, easing: "cubic-bezier(.45,0,.8,.25)", fill: "forwards" });
-  const a2 = v.animate([{ opacity: 1 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }], { duration: 560, easing: "ease-in", fill: "forwards" });
-  setTimeout(() => { entrataA = true; sezA = s; vaiVoce(SEZA[s].radice); }, 40);      // il lavoro pesante mentre la home vola
-  a2.onfinish = () => { v.remove(); const w = $("vista"); w.classList.remove("attesa"); entrando = false;
-    if (sezA !== "home") $("nav").animate([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], { duration: 480, delay: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); };
+  entrando = true; voloA = true; vib(); nodo.classList.add("vaA");
+  const p = nodo.querySelector(".puntoA").getBoundingClientRect(), qx = p.left + p.width / 2, qy = p.top + p.height / 2, rv = v.getBoundingClientRect();
+  const cv = v.querySelector(".scenaA canvas"), rc = cv.getBoundingClientRect(), nodi = [...v.querySelectorAll(".nodoA")].map((b) => [b, b.getBoundingClientRect(), b.style.transform]);
+  v.removeAttribute("id"); v.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); v.className = "voloA"; v.style.cssText = `top:${rv.top}px;left:${rv.left}px;width:${rv.width}px`;
+  const n = document.createElement("div"); n.id = "vista"; n.className = "attesa"; v.after(n); document.body.classList.add("attesaA");
+  const VA = "cubic-bezier(.4,0,.75,.35)", o = { duration: VOLO, easing: VA, fill: "forwards" };
+  cv.style.transformOrigin = `${qx - rc.left}px ${qy - rc.top}px`;
+  const Z = [1, 1.15, 3.4];                                     // ingrandimento della scena: i punti la seguono con lo stesso passo
+  cv.animate([{ transform: "translateZ(0) scale(1)", opacity: 1 }, { transform: `translateZ(0) scale(${Z[1]})`, opacity: 1, offset: 0.3 }, { transform: `translateZ(0) scale(${Z[2]})`, opacity: 0 }], o);
+  for (const [b, r, base] of nodi) { if (b === nodo) { b.animate([{ opacity: 1 }, { opacity: 1, offset: 0.55 }, { opacity: 0 }], o); continue; }
+    const dx = r.left - qx, dy = r.top - qy, tr = (z) => `${base} translate(${dx * (z - 1)}px,${dy * (z - 1)}px)`;
+    b.animate([{ transform: tr(1), opacity: 1 }, { transform: tr(Z[1]), opacity: 0.8, offset: 0.3 }, { transform: tr(Z[2]), opacity: 0 }], o); }
+  // la stella che ti viene incontro: una tela con la luce già disegnata (si ingrandisce senza essere ridisegnata)
+  const fl = document.createElement("canvas"), FS = 90; fl.className = "lucevA"; fl.width = fl.height = 180; fl.style.cssText = `left:${qx - FS / 2}px;top:${qy - FS / 2}px;width:${FS}px;height:${FS}px`;
+  const fx = fl.getContext("2d"), fg = fx.createRadialGradient(90, 90, 0, 90, 90, 90), c0 = SEZA[s].rgb;
+  fg.addColorStop(0, "rgba(255,255,255,1)"); fg.addColorStop(0.12, `rgba(${c0},.95)`); fg.addColorStop(0.45, `rgba(${c0},.35)`); fg.addColorStop(1, `rgba(${c0},0)`); fx.fillStyle = fg; fx.fillRect(0, 0, 180, 180);
+  document.body.appendChild(fl);
+  fl.animate([{ transform: "translateZ(0) scale(.3)", opacity: 0 }, { transform: "translateZ(0) scale(1.3)", opacity: 1, offset: 0.25 }, { transform: "translateZ(0) scale(5)", opacity: 0.75, offset: 0.75 }, { transform: "translateZ(0) scale(11)", opacity: 0 }], { duration: VOLO + 120, easing: "cubic-bezier(.45,0,.75,.5)", fill: "forwards" }).onfinish = () => fl.remove();
+  v.querySelectorAll(".selTop, .ciaoA, .aiA, .aiutoA").forEach((e, k) => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${k < 3 ? -16 : 16}px)` }], { duration: 340, delay: 25 * k, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
+  const st = $("stelle"); if (st) { st.style.transformOrigin = `${qx}px ${qy}px`; const f = VOLO / (VOLO + ARRIVO);
+    st.animate([{ transform: "translateZ(0) scale(1)", opacity: 1 }, { transform: "translateZ(0) scale(1.9)", opacity: 0, offset: f }, { transform: "translateZ(0) scale(.85)", opacity: 0, offset: f + 0.02 }, { transform: "translateZ(0) scale(1)", opacity: 1 }],
+      { duration: VOLO + ARRIVO, easing: "ease-in-out" }); }
+  // la sezione si prepara solo dopo che il primo fotogramma del movimento è partito
+  requestAnimationFrame(() => setTimeout(() => { entrataA = true; sezA = s; vaiVoce(SEZA[s].radice); }, 0));
+  setTimeout(() => { v.remove(); const w = $("vista"); if (w) w.classList.remove("attesa"); document.body.classList.remove("attesaA"); entrando = false; voloA = null;
+    if (sezA !== "home") $("nav").animate([{ opacity: 0, transform: "translateX(-50%) translateY(24px)" }, { opacity: 1, transform: "translateX(-50%) translateY(0)" }], { duration: 480, delay: 140, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); }, VOLO);
 }
 // v84: la prima volta che il browser impagina Nutrizione o Allenamento spende molto (sul telefono centinaia di ms: era il lag al tocco).
 // Quando la home è ferma lo si fa una volta di nascosto, così al tocco resta solo il lavoro leggero.
@@ -5066,7 +5086,9 @@ function stelleA() {
   const rifai = () => { cv.style.width = "100%"; cv.style.height = "100%"; ({ x, w, h } = prepA(cv)); P = Array.from({ length: 70 }, () => [Math.random() * w, Math.random() * h, Math.random() * 1.1 + 0.2, Math.random() * 6]); };
   rifai(); window.addEventListener("resize", () => { rifai(); if (!giroA) giroA = requestAnimationFrame(passoA); });
   let ult = 0;
-  animaA((t) => { if (t - ult < 60 && !CALMO) return; ult = t; x.clearRect(0, 0, w, h);
+  animaA((t) => {
+    if (voloA) return;
+    if (t - ult < 60 && !CALMO) return; ult = t; x.clearRect(0, 0, w, h);
     for (const s of P) { x.globalAlpha = 0.18 + 0.32 * Math.sin(t / 900 + s[3]) ** 2; x.fillStyle = s[3] > 4 ? "#D9B4FF" : "#8EC5FF"; x.beginPath(); x.arc(s[0], s[1], s[2], 0, 7); x.fill(); }
     x.globalAlpha = 1; });
 }
@@ -5111,14 +5133,16 @@ function scenaA(box, o) {
     b.innerHTML = `<span class="puntoA"></span><span class="testoA ${o.sopra[i] ? "sopraT" : "sottoT"}"><b>${z.nome}</b>${k === "rou" ? "<small>in manutenzione</small>" : ""}${o.qui === k ? '<span class="quiA">Sei qui</span>' : ""}</span>`;
     box.appendChild(b); return b; });
   if (o.centro) { const c = document.createElement("button"); c.className = "centroA"; c.setAttribute("aria-label", o.centroEti); c.style.cssText = `left:${cx - R}px;top:${cy - R}px;width:${2 * R}px;height:${2 * R}px`; c.onclick = o.centro; box.appendChild(c); }
-  animaV(cv, (t) => { if (!cv.isConnected) return false; x.clearRect(0, 0, w, h);
+  const casa = box.id === "scenaHome";
+  animaV(cv, (t) => { if (!cv.isConnected) return false; if (casa && voloA) return; x.clearRect(0, 0, w, h);
     const P = Z.map((z, i) => { const [a, r] = o.pos[i], aa = (a + Math.sin(t / 3000 + i * 2) * 2.5) * Math.PI / 180; return [cx + Math.cos(aa) * r, cy + Math.sin(aa) * r]; });
+    const zm = 1, fx = 0, fy = 0;
     P.forEach(([px, py], i) => { const z = Z[i], gr = x.createLinearGradient(cx, cy, px, py);
       gr.addColorStop(0, `rgba(${z.rgb},0)`); gr.addColorStop(0.5, `rgba(${z.rgb},.25)`); gr.addColorStop(1, `rgba(${z.rgb},.7)`); x.strokeStyle = gr; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, cy); x.lineTo(px, py); x.stroke();
       for (let k = 0; k < 2; k++) { const f = 1 - (((t / 1500) + i * 0.33 + k * 0.5) % 1); x.fillStyle = `rgba(${z.rgb},${0.9 * (1 - f) + 0.1})`; x.shadowColor = z.c; x.shadowBlur = 10;
         x.beginPath(); x.arc(cx + (px - cx) * f, cy + (py - cy) * f, 1.8, 0, 7); x.fill(); x.shadowBlur = 0; } });
     sferaA(x, cx, cy, R, t);
-    P.forEach(([px, py], i) => { N[i].style.left = px + "px"; N[i].style.top = py + "px"; }); });
+    P.forEach(([px, py], i) => { N[i].style.transform = `translate(${fx + (px - fx) * zm}px,${fy + (py - fy) * zm}px)`; }); });
 }
 
 /* --- la home: Ciao, dove andiamo? --- */
