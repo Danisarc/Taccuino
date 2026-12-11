@@ -1147,6 +1147,32 @@ body[data-casa] .sRv .chkR { border-color:rgba(255,255,255,.3); }
 body[data-casa] .sAcerca input { background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; height:40px; }
 .sAorbi.molti { grid-template-columns:none; grid-template-rows:repeat(2, auto); grid-auto-flow:column; grid-auto-columns:19%; overflow-x:auto; scrollbar-width:none; margin:0 -4px; padding-left:4px; padding-right:4px; scroll-snap-type:x proximity; }
 .sAorbi.molti::-webkit-scrollbar { display:none; } .sAorbi.molti .sAorb { scroll-snap-align:start; }
+/* v102: Scheda a sistema solare */
+.schA { padding-top:4px; }
+.settA { display:flex; justify-content:space-between; margin:14px 4px 0; }
+.settA button { min-height:0; padding:4px 0; width:38px; background:none; border:0; box-shadow:none; display:flex; flex-direction:column; align-items:center; gap:6px; color:#7f8db8; }
+.settA i { width:12px; height:12px; border-radius:50%; border:1.5px solid rgba(142,197,255,.35); }
+.settA small { font-size:11px; letter-spacing:1px; }
+.settA .ok i { background:#fff; border-color:#fff; box-shadow:0 0 10px #8EC5FF, 0 0 18px rgba(142,197,255,.5); } .settA .ok small { color:#fff; }
+.settA .oggi i { border-color:#FFE0B2; box-shadow:0 0 10px rgba(255,224,178,.6); } .settA .oggi small { color:#FFE0B2; }
+.settA .oggi.ok i { background:#FFE0B2; border-color:#FFE0B2; } .settA .sel i { border-color:#FFE0B2; border-style:dashed; } .settA .fut { opacity:.55; }
+.faseA { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; font-size:11px; letter-spacing:1px; color:#8d9bc6; }
+.faseA .info { width:22px; height:22px; min-height:0; font-size:11px; }
+.solA { position:relative; margin:4px -16px 0; height:180px; }
+.solA canvas { width:100%; height:100%; display:block; touch-action:pan-y; cursor:grab; }
+.sedNA { text-align:center; margin-top:2px; }
+.sedNA b { display:block; font-family:var(--tit); font-size:28px; color:#fff; letter-spacing:-.3px; }
+.sedNA small { display:block; margin-top:6px; font-size:10.5px; letter-spacing:3px; text-transform:uppercase; color:#FFE0B2; }
+.numA { display:flex; justify-content:center; gap:34px; margin:16px 0 18px; text-align:center; }
+.numA b { display:block; font-family:var(--tit); font-size:26px; color:#fff; } .numA small { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#8d9bc6; }
+.esA { list-style:none; margin:4px 0 0; padding:0; }
+.esA li { display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid rgba(142,197,255,.08); cursor:pointer; }
+.esA li em { font-style:normal; width:16px; text-align:center; font-size:12px; color:#7f8db8; flex:none; }
+.esA .fotoA { flex:none; width:44px; height:44px; border-radius:50%; background:#13265a center/cover no-repeat; box-shadow:0 0 0 1.5px rgba(142,197,255,.3), 0 0 14px rgba(142,197,255,.15); display:grid; place-items:center; font-style:normal; color:#8EC5FF; font-weight:700; }
+.esA span { flex:1; min-width:0; } .esA span b { display:block; font-size:14.5px; font-weight:600; color:#fff; } .esA span small { font-size:11px; color:#D9B4FF; }
+.esA strong { font-family:var(--tit); font-size:13px; color:#FFE0B2; white-space:nowrap; font-weight:700; }
+#sotA.cambiaA { animation:cambiaA .38s cubic-bezier(.2,.8,.2,1); }
+@keyframes cambiaA { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
 /* v101: fogli rifatti nello stile della scelta (cosa in casa, quantità, cambia ingrediente, alimento nuovo) */
 .sAorbi.t3 { grid-template-columns:repeat(3,1fr); padding-top:10px; margin:0; border:0; font-size:inherit; line-height:normal; }
 body[data-casa] .sAorb.on span { background:radial-gradient(circle at 50% 35%, rgba(255,255,255,.35), rgba(0,0,0,.25) 72%); box-shadow:inset 0 0 0 1.5px var(--verde), 0 0 22px color-mix(in srgb, var(--verde) 45%, transparent); }
@@ -1391,7 +1417,7 @@ function disegna() {
   muovi(v, prima); vistaPrima = { ch, pf, tab };
   if (sezA === "home" && !scaldato) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(scaldaA, { timeout: 1500 });
   { const ra = $("reteA"); if (ra) { ra.dataset.su = 1; reteA(ra); } }          // v94: la sfera delle calorie si disegna subito, nello stesso fotogramma
-  navA(); const ca = $("costA"); if (ca) requestAnimationFrame(() => costA(ca)); const sh = $("scenaHome"); if (sh) requestAnimationFrame(() => scenaA(sh, { cy: 190, R: 58, pos: [[-90, 132], [50, 128], [130, 128]], sopra: [1, 0, 0] }));
+  navA(); { const so = $("solA"); if (so) requestAnimationFrame(() => solA(so)); } const ca = $("costA"); if (ca) requestAnimationFrame(() => costA(ca)); const sh = $("scenaHome"); if (sh) requestAnimationFrame(() => scenaA(sh, { cy: 190, R: 58, pos: [[-90, 132], [50, 128], [130, 128]], sopra: [1, 0, 0] }));
   const inSeduta = tab === "allena" && !!S.corso;
   document.body.classList.toggle("inseduta", inSeduta);
   if (tab === "allena" && !S.corso && sub === "spesa") delete document.body.dataset.tema; else document.body.dataset.tema = "scheda";   // v60: palette della scheda in tutta l'app, tranne spesa, frigo e dispensa
@@ -1598,6 +1624,7 @@ function profilo() {
 function salvaProfilo() { S.profilo = { nome: $("pNome").value.trim() || "Daniele", altezza: num($("pAlt").value) }; salva(); chiudi(); disegna(); avvisa("Profilo salvato"); }
 const fotoSed = (se) => { const e = se.es.filter((x) => x.t === "m" || x.t === "sa").concat(se.es).find((x) => FOTO[x.id] && FOTO[x.id][1]); return e ? FOTO[e.id][1] : ""; };
 function vScheda() {
+  if (sezA === "all") return vSchedaA();         // v102: Arise
   const q = quadro(), { f, sett, fatte } = q, pross = prossima(), scelta = !!schedaSel, k = schedaSel || pross, se = SEDUTE[k];
   const nSerie = se.es.reduce((n, e) => n + f.serie(e), 0), gia = fatte[k], pesi = "ABC".includes(k), foto = fotoSed(se);
   // v39: in alto la fila delle sedute, poi il riquadro della seduta con il tasto Inizia, poi gli esercizi; le regole dietro la "i"
@@ -1617,6 +1644,79 @@ function vScheda() {
   for (const e of se.es) h += `<li onclick="infoEs('${e.id}')">${miniEs(e.id, "p")}<span>${esc(e.nome)}${e.ss ? `<small>superserie</small>` : ""}</span><b>${f.serie(e)} × ${esc(e.rip)}${unita(e)}</b><button class="info" aria-label="Spiegazione dell'esercizio">i</button></li>`;
   h += `</ol></div><button class="largo libera" onclick="inizia('L')">+ Seduta libera · scegli tu gli esercizi</button>`;
   return h;
+}
+/* ============ v102: ALLENAMENTO · SCHEDA A SISTEMA SOLARE (anteprime/scheda-sistema-solare.html, approvata da Daniele) ============
+   In alto la settimana (punti: pieno = seduta fatta, anello = oggi), poi le sedute come sfere che girano su un'ellisse: davanti, grande,
+   quella scelta (all'apertura la prossima consigliata); le altre dietro, più piccole. Si gira col dito (trascinando di lato) o toccando
+   una sfera. Sotto: nome, perché (prossima / già fatta / in più), esercizi · serie · durata stimata, Inizia, gli esercizi con foto.
+   Cambiando seduta si ridisegna solo la parte sotto (#sotA), non la tela. */
+const SOL_K = ["A", "B", "C", "M", "F"];
+const SOL_C = { A: "#8EC5FF", B: "#FFE0B2", C: "#D9B4FF", M: "#8EC5FF", F: "#D9B4FF" };
+let SOL = null;          // { ang: indice davanti (con i decimali mentre gira), meta, drag }
+const sotSol = (k) => k === "M" ? "8 min" : k === "F" ? "corsa" : (SEDUTE[k].corto.split(" · ")[1] || "");
+const durataSed = (se, f) => { if (/^(M|F)$/.test(se.k || "")) return null; let m = 6; for (const e of se.es) m += f.serie(e) * (e.u ? 1.2 : e.t === "m" ? 2.7 : e.t === "sa" || e.t === "sb" ? 1.3 : 1.8); return Math.round(m / 5) * 5; };
+function settA(q) {
+  let h = `<div class="settA">`;
+  for (let i = 0; i < 7; i++) { const g = meno(q.lun, -i), ss = S.sedute.filter((x) => x.data === g), sel = g === dS();
+    h += `<button class="${ss.length ? "ok" : ""}${g === q.d ? " oggi" : ""}${sel && g !== q.d ? " sel" : ""}${g > q.d ? " fut" : ""}" onclick="toccaGiorno('${g}')"><i></i><small>${"LMMGVSD"[i]}</small></button>`; }
+  return h + `</div>`;
+}
+function corpoSotA(k) {
+  const q = quadro(), f = q.f, se = SEDUTE[k], pross = prossima(), gia = q.fatte[k], pesi = "ABC".includes(k);
+  const nSerie = se.es.reduce((n, e) => n + f.serie(e), 0), dur = k === "M" ? 8 : k === "F" ? null : durataSed(se, f), passato = dS() < oggi();
+  const perche = gia ? "Già fatta " + nomeGiorno(gia.data) : k === pross ? "Prossima consigliata" : pesi ? "Seduta di pesi" : "In più, nei giorni senza pesi";
+  return `<div class="sedNA"><b>${esc(se.nome)}</b><small>${perche}</small></div>
+    <div class="numA"><div><b>${se.es.length}</b><small>${se.es.length === 1 ? "esercizio" : "esercizi"}</small></div><div><b>${nSerie}</b><small>serie</small></div><div><b>${dur ? "~" + dur + "'" : pesi ? "RIR " + esc(f.rir({ t: "m" })) : "—"}</b><small>${dur ? "durata" : "sforzo"}</small></div></div>
+    <button class="pri grandeA" onclick="inizia('${k}')">${passato ? "Segna la seduta di " + nomeGiorno(dS()) : "Inizia la seduta"}</button>
+    <div class="etiA" style="margin-top:18px">Gli esercizi di ${esc(k === "M" ? "Mini" : k === "F" ? "Fiato" : k)}</div>
+    <ol class="esA">${se.es.map((e, i) => `<li onclick="infoEs('${e.id}')"><em>${i + 1}</em><i class="fotoA" ${FOTO[e.id] ? `style="background-image:url(${FOTO[e.id][0]})"` : ""}>${FOTO[e.id] ? "" : i + 1}</i><span><b>${esc(e.nome)}</b>${e.ss ? "<small>superserie</small>" : ""}</span><strong>${f.serie(e)} × ${esc(e.rip)}${unita(e)}</strong></li>`).join("")}</ol>
+    <button class="nuovoA" onclick="inizia('L')">+ Seduta libera · scegli tu gli esercizi</button>`;
+}
+function vSchedaA() {
+  const q = quadro(), k = schedaSel || prossima(), passato = dS() < oggi();
+  return `<div class="nutA schA">${settA(q)}
+    <div class="faseA"><span>${esc(q.f.nome)} · pesi ${q.sett} di 3</span><button class="info" aria-label="Come funziona la scheda" onclick="infoScheda()">i</button></div>
+    ${passato ? `<div class="giornoA passato" style="justify-content:center;margin-top:6px"><button aria-label="Giorno prima" onclick="cambiaGiorno('S',1)">‹</button><span role="button" onclick="calGiorno('S')">${maiusc(nomeGiorno(dS()))} · ${dataIt(dS())}</span><button aria-label="Giorno dopo" onclick="cambiaGiorno('S',-1)">›</button></div>` : ""}
+    <div class="solA" id="solA" data-k="${k}"><canvas></canvas></div>
+    <div id="sotA">${corpoSotA(k)}</div></div>`;
+}
+function scegliSol(i, gira) {
+  const k = SOL_K[((i % SOL_K.length) + SOL_K.length) % SOL_K.length]; if (k === (schedaSel || prossima())) return;
+  schedaSel = k; vib(); const b = $("sotA"); if (b) { b.classList.remove("cambiaA"); void b.offsetWidth; b.innerHTML = corpoSotA(k); b.classList.add("cambiaA"); }
+}
+function solA(box) {
+  const cv = box.querySelector("canvas"); if (!cv || cv.dataset.su) return; cv.dataset.su = 1;
+  const { x, w, h } = prepA(cv), N = SOL_K.length, passo = Math.PI * 2 / N, cx = w / 2, cy = h / 2 - 8, RX = Math.min(118, w / 2 - 52), RY = 34;
+  const k0 = SOL_K.indexOf(box.dataset.k);
+  SOL = { ang: CALMO ? k0 : k0 - 1, meta: k0, drag: null };
+  const pos = (i) => { const aa = Math.PI / 2 + (i - SOL.ang) * passo, d = (Math.sin(aa) + 1) / 2; return { x: cx + Math.cos(aa) * RX, y: cy + Math.sin(aa) * RY, d, R: 14 + 30 * Math.pow(d, 2.2) }; };
+  let px0 = 0, ang0 = 0, mosso = false;
+  cv.onpointerdown = (e) => { SOL.drag = 1; px0 = e.clientX; ang0 = SOL.ang; mosso = false; cv.setPointerCapture(e.pointerId); };
+  cv.onpointermove = (e) => { if (!SOL.drag) return; const dx = e.clientX - px0; if (Math.abs(dx) > 6) mosso = true; if (mosso) { SOL.ang = ang0 - dx / (RX * 1.1); SOL.meta = SOL.ang; } };
+  const fine = (e) => { if (!SOL.drag) return; SOL.drag = null;
+    if (!mosso) { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      const hit = SOL_K.map((_, i) => ({ i, p: pos(i) })).sort((a, b) => b.p.d - a.p.d).find(({ p }) => Math.hypot(mx - p.x, my - p.y) < p.R + 8);
+      if (hit) { const giri = Math.round((SOL.ang - hit.i) / N); SOL.meta = hit.i + giri * N; } }
+    else SOL.meta = Math.round(SOL.ang);
+    scegliSol(Math.round(SOL.meta)); };
+  cv.onpointerup = fine; cv.onpointercancel = fine;
+  animaV(cv, (t) => {
+    if (!cv.isConnected) return false;
+    if (!SOL.drag) { const d = SOL.meta - SOL.ang; SOL.ang += Math.abs(d) < 0.002 ? d : d * 0.12; }
+    x.clearRect(0, 0, w, h);
+    // l'orbita
+    x.strokeStyle = "rgba(142,197,255,.14)"; x.lineWidth = 1; x.beginPath(); x.ellipse(cx, cy, RX, RY, 0, 0, Math.PI * 2); x.stroke();
+    const P = SOL_K.map((k, i) => Object.assign({ k, i }, pos(i))).sort((a, b) => a.d - b.d);
+    for (const p of P) {
+      x.globalAlpha = 0.3 + 0.7 * p.d; sferaA(x, p.x, p.y, p.R, t + p.i * 700, p.d > 0.9 ? 0.7 : 0.15, false, 0.35 + 0.4 * p.d); x.globalAlpha = 1;
+      if (p.d > 0.93) { x.save(); x.strokeStyle = SOL_C[p.k]; x.lineWidth = 2; x.shadowColor = SOL_C[p.k]; x.shadowBlur = 18; x.beginPath(); x.arc(p.x, p.y, p.R + 7, 0, 7); x.stroke(); x.restore(); }
+      const lungo = p.k === "M" || p.k === "F", tl = lungo ? (p.k === "M" ? "Mini" : "Fiato") : p.k;
+      x.globalAlpha = Math.min(1, 0.35 + p.d); x.fillStyle = "#fff"; x.textAlign = "center"; x.shadowColor = "#0B1F4D"; x.shadowBlur = 8;
+      x.font = `700 ${Math.round(p.R * (lungo ? 0.42 : 0.72))}px Archivo, sans-serif`; x.fillText(tl, p.x, p.y + p.R * (lungo ? 0.1 : 0.2));
+      x.font = `600 ${Math.max(6, p.R * 0.2).toFixed(1)}px system-ui, sans-serif`; x.fillText(sotSol(p.k).toUpperCase(), p.x, p.y + p.R * (lungo ? 0.42 : 0.56));
+      x.shadowBlur = 0; x.globalAlpha = 1;
+    }
+  });
 }
 function infoScheda() {
   apri(testaFoglio("Come funziona la scheda") + `<h2>Questa fase</h2><div class="card"><b>${esc(quadro().f.nome)}</b><br>${esc(quadro().f.testo)}</div>` + `<h2>La settimana</h2><div class="card"><ul>
