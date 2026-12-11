@@ -850,7 +850,8 @@ body.homeA { padding-bottom:0; }
 .domandaA b { display:block; font-family:var(--tit); font-size:27px; margin-top:6px; background:linear-gradient(90deg,#fff,#8EC5FF 60%,#D9B4FF); -webkit-background-clip:text; background-clip:text; color:transparent; }
 .altroA { display:flex; gap:10px; justify-content:center; margin-top:16px; }
 .altroA button { position:relative; min-height:0; padding:7px 14px; border-radius:30px; font-size:11.5px; letter-spacing:1.2px; text-transform:uppercase; color:#cfe0ff; background:rgba(11,31,77,.5); border:1px solid rgba(142,197,255,.35); box-shadow:none; }
-#doveA .scenaA.basso { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom) + var(--su, 0px)); height:380px; margin:0; z-index:1; }
+#doveA canvas.raggiA { position:absolute; inset:0; width:100%; height:100%; z-index:1; }
+#doveA .veloA { -webkit-backdrop-filter:none; backdrop-filter:none; } #doveA .domandaA { z-index:2; }
 /* in alto: sezione, goccia, scanner */
 .testaA { display:flex; justify-content:space-between; align-items:flex-start; padding-top:4px; margin-bottom:4px; }
 .sezT { display:flex; align-items:center; gap:9px; margin-top:12px; font-size:12.5px; letter-spacing:3.5px; text-transform:uppercase; color:var(--c); font-family:var(--tit); font-weight:600; }
@@ -1048,7 +1049,7 @@ body.attesaA #nav { opacity:0; }
 #nav.arise > button { transition:color .25s; } #nav.arise > button:active svg { transform:scale(.85); transition:transform .1s; }
 #nav.arise > button.sferaN canvas { transition:transform .25s cubic-bezier(.3,1.6,.5,1); } #nav.arise > button.sferaN:active canvas { transform:scale(.86); }
 /* Dove ti porto? si apre con la luce */
-#doveA .veloA { animation:compare .3s ease-out; } #doveA .domandaA { animation:suA .45s .05s cubic-bezier(.2,.8,.2,1) both; } #doveA .scenaA { animation:entraA .5s cubic-bezier(.2,.8,.2,1) both; }
+
 /* tocchi: ogni cosa toccabile risponde */
 .pianoA, .pasto .ptesta, .grA, .alA, .pillA, .nuovoA, .ultA li, .intA li, .piattiA li, .grandeA, .scanA, .gocciaA, .coachA, .onoffA button { transition:transform .16s cubic-bezier(.2,.8,.2,1), opacity .2s; }
 .pianoA:active, .grandeA:active, .nuovoA:active, .pillA:active, .scanA:active, .gocciaA:active, .coachA:active { transform:scale(.96); }
@@ -5179,17 +5180,57 @@ function navA() {
     animaA((t) => { if (!cv.isConnected) return false; if (t - ult < 33 && !CALMO) return; ult = t; x.clearRect(0, 0, w, h); sferaA(x, w / 2, h / 2, Math.min(w, h) * 0.34, t, 0.8); }); });
 }
 /* --- Dove ti porto? --- */
+// v87 (proposta A di anteprime/dove-1.html, scelta di Daniele): "Dove ti porto?" parte dalla sfera della barra, non ne disegna un'altra.
+// Il velo lascia scoperta la sfera, la sfera fa un battito e dai suoi bordi escono a ventaglio solo le sezioni dove si può andare
+// (quella in cui sei non c'è). Ritoccando la sfera o fuori, i punti rientrano. Tutto in una tela sopra la pagina (doveAn).
+let doveAn = null;
 function apriDove() {
+  if (doveSu) { chiudiDove(); return; }
   vib(); let el = $("doveA"); if (!el) { el = document.createElement("div"); el.id = "doveA"; document.body.appendChild(el); }
-  const di = daInviare();
-  el.innerHTML = `<div class="veloA" onclick="chiudiDove()"></div><div class="domandaA"><small>Arise</small><b>Dove ti porto?</b>
-      <div class="altroA"><button onclick="aHome()">⌂ Home</button><button class="${di.s || di.g ? "nuovo" : ""}" onclick="chiudiDove(true);vai('esporta')">Invia al coach</button></div></div>
-    <div class="scenaA basso"><canvas></canvas></div>`;
+  const sf = document.querySelector("#nav .sferaN"); if (!sf) return;
+  const r = sf.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2, di = daInviare();
+  el.innerHTML = `<div class="veloA" style="opacity:0;background:radial-gradient(circle at ${cx}px ${cy}px, rgba(4,11,31,0) ${R + 2}px, rgba(4,11,31,.82) ${R + 14}px, rgba(4,11,31,.95) ${R + 120}px)"></div>
+    <canvas class="raggiA"></canvas>
+    <div class="domandaA" style="opacity:0"><small>Arise</small><b>Dove ti porto?</b>
+      <div class="altroA"><button onclick="aHome()">⌂ Home</button><button class="${di.s || di.g ? "nuovo" : ""}" onclick="chiudiDove(true);vai('esporta')">Invia al coach</button></div></div>`;
   el.style.display = "block"; doveSu = true; allinea();
-  requestAnimationFrame(() => { const box = el.querySelector(".scenaA"), h = box.getBoundingClientRect().height;
-    scenaA(box, { cy: h - 70, R: 38, pos: [[-90, 190], [-126, 150], [-54, 150]], sopra: [1, 1, 1], qui: sezA, centro: aHome, centroEti: "Torna alla home" }); });
+  const cv = el.querySelector("canvas"), velo = el.querySelector(".veloA"), dom = el.querySelector(".domandaA"), { x, w, h } = prepA(cv);
+  const voci = ["all", "nut", "rou"].filter((k) => k !== sezA), ang = voci.length === 2 ? [-130, -50] : [-146, -90, -34], RR = Math.min(150, w * 0.37, cy - 260);
+  const D = doveAn = { t0: performance.now(), apre: true, da: 0, e: 0, pos: [] };
+  if (!CALMO) sf.querySelector("canvas").animate([{ transform: "translateZ(0) scale(1)" }, { transform: "translateZ(0) scale(1.16)", offset: 0.35 }, { transform: "translateZ(0) scale(1)" }], { duration: 460, easing: "ease-out" });
+  const back = (e) => 1 + 2.4 * (e - 1) ** 3 + 1.4 * (e - 1) ** 2, cl = (v) => Math.max(0, Math.min(1, v)), esce = (e) => 1 - (1 - e) ** 3;
+  cv.onclick = (ev) => {
+    const hit = D.pos.find((q) => Math.hypot(ev.clientX - q[1], ev.clientY - q[2]) < 38);
+    if (hit) { if (hit[0] === "rou") { entra("rou"); return; } chiudiDove(true); entra(hit[0]); return; }
+    chiudiDove();
+  };
+  animaA((t) => {
+    if (doveAn !== D) return false;
+    const q = cl((performance.now() - D.t0) / (D.apre ? 600 : 320)), e = CALMO ? (D.apre ? 1 : 0) : D.apre ? q : D.da * (1 - q); D.e = e;
+    if (!D.apre && q >= 1 || !D.apre && CALMO) { doveAn = null; el.style.display = "none"; el.innerHTML = ""; return false; }
+    velo.style.opacity = esce(cl(e * 1.5)); dom.style.opacity = cl((e - 0.25) / 0.6); dom.style.transform = `translateY(${(1 - esce(e)) * 14}px)`;
+    x.clearRect(0, 0, w, h); D.pos = [];
+    voci.forEach((k, i) => {
+      const z = SEZA[k], d = cl((e - i * 0.1) / 0.8), f = D.apre ? back(d) : d * d, al = cl(d * 1.7); if (al <= 0.01) return;
+      const a = (ang[i] + Math.sin(t / 3000 + i * 2) * 1.6) * Math.PI / 180, px = cx + Math.cos(a) * RR * f, py = cy + Math.sin(a) * RR * f, sx = cx + Math.cos(a) * (R + 2), sy = cy + Math.sin(a) * (R + 2);
+      const spento = k === "rou", A = spento ? 0.55 : 1;
+      if (f > 0.25) { const g = x.createLinearGradient(sx, sy, px, py); g.addColorStop(0, `rgba(${z.rgb},${0.15 * al})`); g.addColorStop(1, `rgba(${z.rgb},${0.75 * al * A})`);
+        x.strokeStyle = g; x.lineWidth = 1; x.beginPath(); x.moveTo(sx, sy); x.lineTo(px, py); x.stroke();
+        if (e > 0.98) for (let m = 0; m < 2; m++) { const p = ((t / 1500) + i * 0.33 + m * 0.5) % 1; x.globalAlpha = A * (0.9 * (1 - p) + 0.1); x.fillStyle = z.c; x.beginPath(); x.arc(sx + (px - sx) * p, sy + (py - sy) * p, 1.8, 0, 7); x.fill(); x.globalAlpha = 1; } }
+      const gl = x.createRadialGradient(px, py, 0, px, py, 48); gl.addColorStop(0, z.c); gl.addColorStop(1, `rgba(${z.rgb},0)`);
+      x.globalAlpha = al * A * (0.5 + 0.12 * Math.sin(t / 800 + i)); x.fillStyle = gl; x.beginPath(); x.arc(px, py, 48, 0, 7); x.fill();
+      x.globalAlpha = al * A; x.fillStyle = "#fff"; x.beginPath(); x.arc(px, py, 5.5, 0, 7); x.fill();
+      x.globalAlpha = al; x.textAlign = "center"; x.font = "600 12.5px Archivo, system-ui, sans-serif"; x.fillStyle = "#fff"; x.shadowColor = z.c; x.shadowBlur = 10;
+      x.fillText(z.nome.toUpperCase().split("").join(String.fromCharCode(8202)), px, py - 18); x.shadowBlur = 0;
+      if (spento) { x.font = "10.5px system-ui, sans-serif"; x.fillStyle = z.c; x.fillText("in manutenzione", px, py + 24); }
+      x.globalAlpha = 1; D.pos.push([k, px, py]); });
+  });
 }
-function chiudiDove(subito) { const el = $("doveA"); if (!el || !doveSu) return; doveSu = false; el.style.display = "none"; el.innerHTML = ""; if (!subito) allinea(); }
+function chiudiDove(subito) {
+  const el = $("doveA"); if (!el || !doveSu) return; doveSu = false; const D = doveAn;
+  if (subito || !D || CALMO) { doveAn = null; el.style.display = "none"; el.innerHTML = ""; if (!subito) allinea(); return; }
+  D.da = D.e; D.apre = false; D.t0 = performance.now(); if (!giroA) giroA = requestAnimationFrame(passoA); allinea();
+}
 
 /* --- in alto: la sezione, la goccia dell'acqua e lo scanner --- */
 function testaA() {
