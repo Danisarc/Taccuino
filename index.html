@@ -1298,12 +1298,16 @@ function disegna() {
     dir = i1 !== i0 ? (i1 > i0 ? "av" : "di") : pf > vistaPrima.pf ? "av" : pf < vistaPrima.pf ? "di" : "ca";
     fantasma(v, dir);
   }
+  // v94: ridisegnando la stessa pagina (alimento aggiunto, spunta…) le animazioni di entrata non devono ripartire: prima la classe
+  // v-in / v-av / v-di restava sulla pagina e ogni nuovo contenuto rifaceva la dissolvenza da zero (lo "scatto nero")
+  if (stessa) v.classList.remove("v-av", "v-di", "v-ca", "v-in", "v-sez");
   v.innerHTML = (sezA !== "home" || S.corso ? testaA() : "") + { allena: vAllena, diario: vDiario, storico: vStorico, tecnica: vTecnica, esporta: vEsporta }[tab]();
   if (entrataA) { dir = entrataA === "sez" ? "sez" : "in"; entrataA = false; }        // v81: entrata in una sezione dalla home
   if (dir) { v.classList.remove("v-av", "v-di", "v-ca", "v-in", "v-sez", "voloA"); void v.offsetWidth; v.classList.add("v-" + dir); }
   if (dir === "in" && sezA !== "home" && !v.classList.contains("attesa") && $("nav").animate) $("nav").animate([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], { duration: 480, delay: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   muovi(v, prima); vistaPrima = { ch, pf, tab };
   if (sezA === "home" && !scaldato) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(scaldaA, { timeout: 1500 });
+  { const ra = $("reteA"); if (ra) { ra.dataset.su = 1; reteA(ra); } }          // v94: la sfera delle calorie si disegna subito, nello stesso fotogramma
   navA(); const ca = $("costA"); if (ca) requestAnimationFrame(() => costA(ca)); const sh = $("scenaHome"); if (sh) requestAnimationFrame(() => scenaA(sh, { cy: 190, R: 58, pos: [[-90, 132], [50, 128], [130, 128]], sopra: [1, 0, 0] }));
   const inSeduta = tab === "allena" && !!S.corso;
   document.body.classList.toggle("inseduta", inSeduta);
@@ -2184,7 +2188,7 @@ function vCibo() {
   }
   if (nutA) { h += `</div>` + bGiorno + `<details class="microA"><summary>Fibra, vitamine e minerali</summary>${MICRO.map((m) => misura(m[0], T[m[3]], m[0] === "Fibra" && !on ? 28 : m[2], m[1], m[1] === "g" || m[0] === "Ferro" ? 1 : 0)).join("")}
       <p class="muto">Sono stime da tabelle medie: marca, cottura e tipo di frutta e verdura spostano i valori. Il traguardo è il fabbisogno giornaliero di ${APP.adulto}.</p></details>`;
-    requestAnimationFrame(() => { const ra = $("reteA"); if (ra) reteA(ra); strisciaCibo(); });
+    requestAnimationFrame(() => { const ra = $("reteA"); if (ra && !ra.dataset.su) reteA(ra); strisciaCibo(); });
     return `<div class="nutA">${h}</div>`; }
   h += `<p class="muto conta">${APP.notaInt}</p>`;
   requestAnimationFrame(strisciaCibo);
@@ -5349,7 +5353,7 @@ function reteA(box) {
   const L2 = []; for (const hh of H) for (const m of M) if (Math.abs(hh[1] - m[1]) < 60) L2.push([hh, m, m[2]]);
   MN.forEach((e, i) => { e.style.left = MX + 16 + "px"; e.style.top = my[i] - 20 + "px"; });
   const ease = (e) => (e < 0.5 ? 4 * e * e * e : 1 - (-2 * e + 2) ** 3 / 2); let kPrima = -1;
-  animaV(cv, (t) => { if (!cv.isConnected) return false;
+  const disegnaR = (t) => { if (!cv.isConnected) return false;
     reteK = CALMO ? +reteApri : reteDa + ((reteApri ? 1 : 0) - reteDa) * ease(Math.min(1, (performance.now() - reteT0) / 560));
     const k = reteK, cx = C.cx + (O.cx - C.cx) * k, cy = C.cy, R = C.R + (O.R - C.R) * k, A = C.A + (O.A - C.A) * k;
     if (k !== kPrima) { kPrima = k;                                    // le scritte seguono la sfera (solo mentre si muove)
@@ -5384,7 +5388,9 @@ function reteA(box) {
       x.strokeStyle = "rgba(255,255,255,.14)"; x.lineWidth = 2; x.beginPath(); x.arc(mx, my, 9, 0, 7); x.stroke();
       if (q[i] * kk > 0.004) { x.strokeStyle = c; x.shadowColor = c; x.shadowBlur = 8; x.beginPath(); x.arc(mx, my, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q[i] * kk); x.stroke(); x.shadowBlur = 0; }
       x.fillStyle = "#fff"; x.beginPath(); x.arc(mx, my, 3, 0, 7); x.fill(); x.globalAlpha = 1; });
-  });
+  };
+  disegnaR(performance.now());          // v94: il primo disegno subito, senza aspettare il fotogramma dopo (niente sfera vuota per un attimo)
+  animaV(cv, disegnaR);
 }
 // Il tuo piano: traguardi ON e OFF, la dieta del coach, gli integratori da spuntare
 function vPianoA() {
