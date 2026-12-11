@@ -1147,6 +1147,15 @@ body[data-casa] .sRv .chkR { border-color:rgba(255,255,255,.3); }
 body[data-casa] .sAcerca input { background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; height:40px; }
 .sAorbi.molti { grid-template-columns:none; grid-template-rows:repeat(2, auto); grid-auto-flow:column; grid-auto-columns:19%; overflow-x:auto; scrollbar-width:none; margin:0 -4px; padding-left:4px; padding-right:4px; scroll-snap-type:x proximity; }
 .sAorbi.molti::-webkit-scrollbar { display:none; } .sAorbi.molti .sAorb { scroll-snap-align:start; }
+/* v103: video dentro l'app (solo per gli esercizi con un video scelto) */
+.videoA { position:relative; width:100%; aspect-ratio:16/9; margin:0 0 14px; border-radius:18px; overflow:hidden; background:#06102a; box-shadow:0 0 0 1px rgba(142,197,255,.2), 0 0 24px rgba(142,197,255,.12); }
+.videoA.short { aspect-ratio:9/16; width:min(100%, 240px); margin-left:auto; margin-right:auto; }
+.videoA button { position:absolute; inset:0; width:100%; height:100%; min-height:0; padding:0; border:0; border-radius:0; background:#06102a center/cover no-repeat; box-shadow:none; display:grid; place-items:center; }
+.videoA button i { font-style:normal; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:22px; color:#0B1F4D; background:linear-gradient(135deg,#8EC5FF,#D9B4FF,#FFE0B2); box-shadow:0 0 26px rgba(217,180,255,.6); padding-left:4px; }
+.videoA iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+/* v103: le scritte della sagoma si leggono anche sopra la figura (mani su Fianchi e Vita): contorno scuro sotto il testo */
+svg.corpo .et text { paint-order:stroke; stroke:#06102a; stroke-width:4.5px; stroke-linejoin:round; }
+svg.corpo .en { fill:#cfdcff; }
 /* v102: Scheda a sistema solare */
 .schA { padding-top:4px; }
 .settA { display:flex; justify-content:space-between; margin:14px 4px 0; }
@@ -1158,8 +1167,8 @@ body[data-casa] .sAcerca input { background:none !important; border:0 !important
 .settA .oggi.ok i { background:#FFE0B2; border-color:#FFE0B2; } .settA .sel i { border-color:#FFE0B2; border-style:dashed; } .settA .fut { opacity:.55; }
 .faseA { display:flex; align-items:center; justify-content:center; gap:8px; margin-top:10px; font-size:11px; letter-spacing:1px; color:#8d9bc6; }
 .faseA .info { width:22px; height:22px; min-height:0; font-size:11px; }
-.solA { position:relative; margin:4px -16px 0; height:180px; }
-.solA canvas { width:100%; height:100%; display:block; touch-action:pan-y; cursor:grab; }
+.solA { position:relative; margin:4px -16px 0; height:180px; touch-action:pan-y; cursor:grab; }
+.solA canvas { position:absolute; left:0; right:0; top:-60px; width:100%; height:300px; display:block; pointer-events:none; }
 .sedNA { text-align:center; margin-top:2px; }
 .sedNA b { display:block; font-family:var(--tit); font-size:28px; color:#fff; letter-spacing:-.3px; }
 .sedNA small { display:block; margin-top:6px; font-size:10.5px; letter-spacing:3px; text-transform:uppercase; color:#FFE0B2; }
@@ -1686,20 +1695,20 @@ function scegliSol(i, gira) {
 }
 function solA(box) {
   const cv = box.querySelector("canvas"); if (!cv || cv.dataset.su) return; cv.dataset.su = 1;
-  const { x, w, h } = prepA(cv), N = SOL_K.length, passo = Math.PI * 2 / N, cx = w / 2, cy = h / 2 - 8, RX = Math.min(118, w / 2 - 52), RY = 34;
+  const { x, w, h } = prepA(cv), N = SOL_K.length, passo = Math.PI * 2 / N, cx = w / 2, cy = 60 + 90 - 8, RX = Math.min(118, w / 2 - 52), RY = 34;
   const k0 = SOL_K.indexOf(box.dataset.k);
   SOL = { ang: CALMO ? k0 : k0 - 1, meta: k0, drag: null };
   const pos = (i) => { const aa = Math.PI / 2 + (i - SOL.ang) * passo, d = (Math.sin(aa) + 1) / 2; return { x: cx + Math.cos(aa) * RX, y: cy + Math.sin(aa) * RY, d, R: 14 + 30 * Math.pow(d, 2.2) }; };
   let px0 = 0, ang0 = 0, mosso = false;
-  cv.onpointerdown = (e) => { SOL.drag = 1; px0 = e.clientX; ang0 = SOL.ang; mosso = false; cv.setPointerCapture(e.pointerId); };
-  cv.onpointermove = (e) => { if (!SOL.drag) return; const dx = e.clientX - px0; if (Math.abs(dx) > 6) mosso = true; if (mosso) { SOL.ang = ang0 - dx / (RX * 1.1); SOL.meta = SOL.ang; } };
+  box.onpointerdown = (e) => { SOL.drag = 1; px0 = e.clientX; ang0 = SOL.ang; mosso = false; box.setPointerCapture(e.pointerId); };
+  box.onpointermove = (e) => { if (!SOL.drag) return; const dx = e.clientX - px0; if (Math.abs(dx) > 6) mosso = true; if (mosso) { SOL.ang = ang0 - dx / (RX * 1.1); SOL.meta = SOL.ang; } };
   const fine = (e) => { if (!SOL.drag) return; SOL.drag = null;
     if (!mosso) { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
       const hit = SOL_K.map((_, i) => ({ i, p: pos(i) })).sort((a, b) => b.p.d - a.p.d).find(({ p }) => Math.hypot(mx - p.x, my - p.y) < p.R + 8);
       if (hit) { const giri = Math.round((SOL.ang - hit.i) / N); SOL.meta = hit.i + giri * N; } }
     else SOL.meta = Math.round(SOL.ang);
     scegliSol(Math.round(SOL.meta)); };
-  cv.onpointerup = fine; cv.onpointercancel = fine;
+  box.onpointerup = fine; box.onpointercancel = fine;
   animaV(cv, (t) => {
     if (!cv.isConnected) return false;
     if (!SOL.drag) { const d = SOL.meta - SOL.ang; SOL.ang += Math.abs(d) < 0.002 ? d : d * 0.12; }
@@ -4277,8 +4286,13 @@ const VIDEO = { "rollout": "https://www.youtube.com/shorts/kISuoI7QCYk", "negati
 function tastoVideo(e) {
   const q = VIDEO[e.id] != null ? VIDEO[e.id] : String(e.nome || "").split(",")[0].replace(/\(.*?\)/g, "").trim(); if (!q) return "";
   const url = /^https?:/.test(q) ? q : "https://www.youtube.com/results?search_query=" + encodeURIComponent(q + " esecuzione corretta");      // un indirizzo intero apre quel video preciso
-  return `<button class="largo" style="margin:0 0 14px" onclick="window.open('${url}', '_blank', 'noopener')">▶ Guarda un video dell'esercizio</button>`;
+  // v103: se c'è l'indirizzo di un video preciso di YouTube, il video si guarda DENTRO l'app (youtube-nocookie, si carica solo al tocco)
+  const id = (q.match(/(?:shorts\/|watch\?v=|youtu\.be\/|embed\/)([\w-]{11})/) || [])[1];
+  if (id) return `<div class="videoA${/shorts/.test(q) ? " short" : ""}" id="vid-${id}"><button onclick="giocaVideo('${id}')" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)" aria-label="Guarda il video"><i>▶</i></button></div>`;
+  return `<button class="largo" style="margin:0 0 14px" onclick="window.open('${url}', '_blank', 'noopener')">▶ Cerca un video su YouTube</button>`;
 }
+function giocaVideo(id) { const b = $("vid-" + id); if (!b) return; vib();
+  b.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1&modestbranding=1" title="Video dell'esercizio" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`; }
 function infoEs(id) {
   const c = S.corso, inC = c ? c.es.find((x) => x.id === id) : null, e = inC || catalogo()[id]; if (!e) return;
   const f = fase(c ? c.data : oggi()), n = inC ? inC.sets.length : f.serie(e), I = INFO[id], [a, b] = intervallo(e);
