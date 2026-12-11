@@ -5276,7 +5276,7 @@ function altraAcqua() {
    e proteine, carboidrati e grassi collegati come una rete neurale; sotto "Il tuo piano" (traguardi, dieta, integratori)
    e i pasti a blocchi. Il motore dei pasti è quello di vCibo: qui cambia solo l'aspetto. */
 const COL_M = { p: "#8EC5FF", c: "#D9B4FF", g: "#FFE0B2", v: "#8EC5FF" };
-let reteP = null, pianoVis = null;          // reteP: ultimo riempimento disegnato, per far partire l'anello da lì
+let reteP = null, reteG = null, pianoVis = null;          // reteP: ultimo riempimento disegnato, per far partire l'anello da lì
 function testaNut(d, on, N, T, resta) {
   const o = oggi(), passato = d < o, nome = d === o ? "Oggi" : d === meno(o, 1) ? "Ieri" : nomeGiorno(d)[0].toUpperCase() + nomeGiorno(d).slice(1, 3);
   const r = recCibo(d), int = (pastoDi("int").sempre || []).filter((f) => fissaOn(f, on)), presi = int.filter((f) => r.f && r.f["int:" + f[0]]).length;
@@ -5294,7 +5294,9 @@ function testaNut(d, on, N, T, resta) {
 function reteA(box) {
   const cv = box.querySelector("canvas"); if (!cv) return;
   const { x, w, h } = prepA(cv), cx = 84, cy = 92, R = 60, A = 73, fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
-  const da = reteP == null ? 0 : reteP, t0 = performance.now(); reteP = fine;
+  const da = reteP == null ? 0 : reteP, t0 = performance.now(), gg = dC(), batte = !CALMO && reteP != null && reteG === gg && fine > da + 0.001; reteP = fine; reteG = gg;
+  // v90: quando si aggiunge un alimento la sfera fa un battito di luce e il numero sale contando
+  if (batte) { const k = box.querySelector(".kc0"); if (k) k.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 650, easing: "cubic-bezier(.3,1.4,.5,1)" }); vib(); }
   x.translate(14, 40);                      // la tela sborda di 14 a sinistra e di 40 sopra
   const MX = Math.max(200, w - 28 - 108), M = [[MX, 34, COL_M.p], [MX, 96, COL_M.c], [MX, 158, COL_M.g]];
   const H = [[MX - 40, 50], [MX - 32, 96], [MX - 42, 142], [MX - 18, 70], [MX - 17, 124]], L = [];
@@ -5315,8 +5317,11 @@ function reteA(box) {
     gr.addColorStop(0, "#8EC5FF"); gr.addColorStop(0.5, "#D9B4FF"); gr.addColorStop(1, "#FFE0B2");
     if (p > 0.004) { x.save(); x.strokeStyle = gr; x.lineWidth = 3; x.lineCap = "round"; x.shadowColor = "#FFE0B2"; x.shadowBlur = 14; x.beginPath(); x.arc(cx, cy, A, a0, a1); x.stroke(); x.restore();
       const ex = cx + Math.cos(a1) * A, ey = cy + Math.sin(a1) * A; x.fillStyle = "#fff"; x.shadowColor = "#FFE0B2"; x.shadowBlur = 12; x.beginPath(); x.arc(ex, ey, 2.6, 0, 7); x.fill(); x.shadowBlur = 0; }
-    sferaA(x, cx, cy, R, t, 1, false, 0.35);
-    x.save(); x.beginPath(); x.arc(cx, cy, R * 1.03, 0, 7); x.clip();          // v89: centro più scuro, il numero si legge
+    const bt = batte ? Math.max(0, 1 - (performance.now() - t0) / 900) : 0, pu = bt > 0 ? Math.sin(Math.PI * Math.min(1, (1 - bt) * 2.2)) * (bt > 0.55 ? 1 : bt / 0.55) : 0, RB = R * (1 + 0.07 * pu);
+    if (bt > 0) { const on = A + 6 + 34 * (1 - bt), gb = x.createRadialGradient(cx, cy, R, cx, cy, on + 10);       // onda di luce che parte dalla sfera
+      gb.addColorStop(0, "rgba(255,224,178,0)"); gb.addColorStop(0.75, `rgba(255,224,178,${0.45 * bt})`); gb.addColorStop(1, "rgba(255,224,178,0)"); x.fillStyle = gb; x.beginPath(); x.arc(cx, cy, on + 10, 0, 7); x.fill(); }
+    sferaA(x, cx, cy, RB, t, 1 + 0.8 * pu, false, 0.35 + 0.35 * pu);
+    x.save(); x.beginPath(); x.arc(cx, cy, RB * 1.03, 0, 7); x.clip();          // v89: centro più scuro, il numero si legge
     const sc = x.createRadialGradient(cx, cy, 0, cx, cy, R); sc.addColorStop(0, "rgba(8,20,52,.66)"); sc.addColorStop(0.6, "rgba(8,20,52,.42)"); sc.addColorStop(1, "rgba(8,20,52,.08)");
     x.fillStyle = sc; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.restore();
     M.forEach(([mx, my, c], i) => {
