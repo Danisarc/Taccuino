@@ -1279,6 +1279,7 @@ function disegna() {
   if (dir) { v.classList.remove("v-av", "v-di", "v-ca", "v-in", "voloA"); void v.offsetWidth; v.classList.add("v-" + dir); }
   if (dir === "in" && sezA !== "home" && !v.classList.contains("attesa") && $("nav").animate) $("nav").animate([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], { duration: 480, delay: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   muovi(v, prima); vistaPrima = { ch, pf, tab };
+  if (sezA === "home" && !scaldato) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(scaldaA, { timeout: 1500 });
   navA(); const ca = $("costA"); if (ca) requestAnimationFrame(() => costA(ca)); const sh = $("scenaHome"); if (sh) requestAnimationFrame(() => scenaA(sh, { cy: 190, R: 58, pos: [[-90, 132], [50, 128], [130, 128]], sopra: [1, 0, 0] }));
   const inSeduta = tab === "allena" && !!S.corso;
   document.body.classList.toggle("inseduta", inSeduta);
@@ -5028,6 +5029,18 @@ function entra(s) {
   setTimeout(() => { entrataA = true; sezA = s; vaiVoce(SEZA[s].radice); }, 40);      // il lavoro pesante mentre la home vola
   a2.onfinish = () => { v.remove(); const w = $("vista"); w.classList.remove("attesa"); entrando = false;
     if (sezA !== "home") $("nav").animate([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], { duration: 480, delay: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }); };
+}
+// v84: la prima volta che il browser impagina Nutrizione o Allenamento spende molto (sul telefono centinaia di ms: era il lag al tocco).
+// Quando la home è ferma lo si fa una volta di nascosto, così al tocco resta solo il lavoro leggero.
+let scaldato = false;
+function scaldaA() {
+  if (scaldato || sezA !== "home" || S.corso || entrando) return; scaldato = true;
+  const st = [sezA, tab, sub, pastoAperto, schedaSel, giornoC, giornoS]; let h = "";
+  try { for (const k of ["nut", "all"]) { sezA = k; VOCE_A[SEZA[k].radice](); h += `<div>${testaA()}${{ allena: vAllena, diario: vDiario, storico: vStorico, tecnica: vTecnica, esporta: vEsporta }[tab]()}</div>`; } } catch (e) {}
+  [sezA, tab, sub, pastoAperto, schedaSel, giornoC, giornoS] = st;
+  const d = document.createElement("div"); d.setAttribute("aria-hidden", "true"); d.inert = true;
+  d.style.cssText = `position:fixed;left:0;top:0;width:${$("vista").offsetWidth}px;visibility:hidden;pointer-events:none;z-index:-1;contain:layout paint`;
+  d.innerHTML = h; d.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); document.body.appendChild(d); d.offsetHeight; d.remove();
 }
 function aHome() { if (!CALMO) entrataA = true; chiudi(); chiudiDove(true); sezA = "home"; tab = "allena"; sub = null; vistaFoto = false; guida = null; disegna(); window.scrollTo(0, 0); }
 
