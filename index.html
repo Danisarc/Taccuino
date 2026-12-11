@@ -1147,6 +1147,17 @@ body[data-casa] .sRv .chkR { border-color:rgba(255,255,255,.3); }
 body[data-casa] .sAcerca input { background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; height:40px; }
 .sAorbi.molti { grid-template-columns:none; grid-template-rows:repeat(2, auto); grid-auto-flow:column; grid-auto-columns:19%; overflow-x:auto; scrollbar-width:none; margin:0 -4px; padding-left:4px; padding-right:4px; scroll-snap-type:x proximity; }
 .sAorbi.molti::-webkit-scrollbar { display:none; } .sAorbi.molti .sAorb { scroll-snap-align:start; }
+/* v101: fogli rifatti nello stile della scelta (cosa in casa, quantità, cambia ingrediente, alimento nuovo) */
+.sAorbi.t3 { grid-template-columns:repeat(3,1fr); padding-top:10px; margin:0; border:0; font-size:inherit; line-height:normal; }
+body[data-casa] .sAorb.on span { background:radial-gradient(circle at 50% 35%, rgba(255,255,255,.35), rgba(0,0,0,.25) 72%); box-shadow:inset 0 0 0 1.5px var(--verde), 0 0 22px color-mix(in srgb, var(--verde) 45%, transparent); }
+body[data-casa] .sAorb.on svg { stroke:var(--verde); } body[data-casa] .sAorb.on { color:var(--verde); }
+.sAdosa.piatta { border-radius:18px; animation:none; padding:12px 12px 4px; margin:0; }
+.sA .sAeti em { font-size:10px; }
+.sA .dataA { margin-top:10px; width:100%; height:44px; border-radius:22px; text-align:center; }
+.sA .sAcerca[hidden] { display:none; }
+.fA label { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#8EC5FF; margin-top:14px; }
+.fA h2 { font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:#8EC5FF; font-family:inherit; font-weight:600; margin:18px 0 4px; }
+.fA input:not([type=checkbox]) { border-radius:16px; }
 /* v97: scelta degli alimenti in Ricette, a più scelte: il cerchio a destra si accende */
 .sRv .chkR { flex:none; width:24px; height:24px; border-radius:50%; border:1.5px solid rgba(142,197,255,.35); transition:background .2s, border-color .2s, box-shadow .2s; position:relative; }
 .sRv.fatto .chkR { border-color:#FFE0B2; background:radial-gradient(circle, #FFE0B2 0 38%, transparent 42%); box-shadow:0 0 12px rgba(255,224,178,.45); }
@@ -2657,13 +2668,8 @@ function listaPrep(q) {
 function piuIng(i) { const c = RIS[i]; if (!c) return; DP.ing.push(Object.assign({ g: c.g, s: catPrep }, c.it)); editPrep(); }
 function altroPrep() {
   perPrep = true; daHome = false;
-  apri(testaFoglio("Un altro ingrediente") + `<p class="muto">Per un alimento che l'app non conosce ancora: resta poi tra i tuoi alimenti.</p>
-    <button class="pri largo" onclick="scansiona()">Scansiona il codice a barre</button>
-    <label>Oppure scrivi il numero sotto il codice a barre</label>
-    <div class="riga"><input id="cCod" inputmode="numeric" placeholder="8001234567890" autocomplete="off"><button onclick="cercaCodice($('cCod').value)">Cerca</button></div>
-    <label>Oppure cerca per nome e marca</label>
-    <div class="riga"><input id="cNome" placeholder="patatine, yogurt, la marca…" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')cercaNome(this.value)"><button onclick="cercaNome($('cNome').value)">Cerca</button></div><div id="rNome"></div>
-    <button class="largo" onclick="formAlimento({})">Scrivi i valori a mano</button><button class="largo" onclick="catPrep ? scegliIng(catPrep) : editPrep()">Indietro</button>`, true);
+  apri(corpoNuovoA("Il tuo piatto", "Un altro ingrediente", "Per un alimento che l'app non conosce ancora: resta poi tra i tuoi alimenti.",
+    `<button class="largo" style="margin-top:14px" onclick="catPrep ? scegliIng(catPrep) : editPrep()">‹ Indietro</button>`), true);
 }
 function salvaDP() {
   const ing = DP.ing.filter((x) => x.g > 0); if (!ing.length) { avvisa("Metti almeno un ingrediente"); return; }
@@ -2730,17 +2736,24 @@ function menuCibo() {
 const CAT = { carbo: "Carboidrato", prot: "Proteina", legumi: "Legumi", altro: "Altro" };
 const nomeDove = () => pastoDi(dove.p).nome.toLowerCase() + ", " + SEZ[dove.s][2];
 const bersaglio = () => { const T = manca(dove.p, dove.s); return T || (pastoDi(dove.p).sez[dove.s] || { t: [0] }).t[0] || PREP_T[dove.s] || 0; };
+// v101: "Alimento nuovo" nello stile della scelta: tre punti di luce (codice a barre, numero del codice, a mano) e la ricerca per nome
+const corpoNuovoA = (sopra, tit, nota, indietro) => `<div class="sA"><div class="sAtesta"><div><small>${sopra}</small><b>${tit}</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
+    ${nota ? `<p class="muto" style="margin:8px 2px 0">${nota}</p>` : ""}
+    <div class="sAcerca"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="cNome" placeholder="Cerca per nome e marca" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')cercaNome(this.value)"></label>
+      <button class="sAcod" aria-label="Cerca" onclick="cercaNome($('cNome').value)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="sAorbi t3">
+      <button class="sAorb on" onclick="scansiona()"><span>${icoA("mio")}</span><b>Scansiona</b></button>
+      <button class="sAorb" onclick="const c=$('codA');c.hidden=!c.hidden;if(!c.hidden)$('cCod').focus()"><span><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/><path d="M9 4L7 20M15 4l-2 16" opacity=".0"/></svg></span><b>Scrivi il codice</b></button>
+      <button class="sAorb" onclick="formAlimento({})"><span><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></span><b>Valori a mano</b></button></div>
+    <div class="sAcerca" id="codA" hidden><label><svg viewBox="0 0 24 24">${ICO_A.mio}</svg><input id="cCod" inputmode="numeric" placeholder="Il numero sotto il codice a barre" autocomplete="off" onkeydown="if(event.key==='Enter')cercaCodice(this.value)"></label>
+      <button class="sAcod" aria-label="Cerca il codice" onclick="cercaCodice($('cCod').value)"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div id="rNome"></div>
+    ${indietro}</div>`;
 function aggiungiCibo(pid, s) {
   if (pid) { dove = { p: pid, s }; perPrep = false; daHome = false; } else if (perPrep) { editPrep(); return; }
-  apri(testaFoglio(daHome ? "Un prodotto" : "Alimento nuovo") + (daHome ? `<p class="muto">Leggi il codice, scrivi quanti grammi (o lascia la porzione) e poi scegli tu dove metterlo: in un pasto di oggi, nella lista della spesa, in frigo o in dispensa.</p>`
-      : `<p class="muto">Entra in <b>${nomeDove()}</b>. ${dove.s === "v" ? "Scrivi tu i grammi che mangi." : `L'app calcola i grammi che servono per i ${Math.round(bersaglio())} g di ${SEZ[dove.s][2]} di questa sezione.`} Lo trovi poi sempre nel reparto «I tuoi prodotti».</p>`) + `
-    <button class="pri largo" onclick="scansiona()">Scansiona il codice a barre</button>
-    <label>Oppure scrivi il numero sotto il codice a barre</label>
-    <div class="riga"><input id="cCod" inputmode="numeric" placeholder="8001234567890" autocomplete="off"><button onclick="cercaCodice($('cCod').value)">Cerca</button></div>
-    <label>Oppure cerca per nome e marca</label>
-    <div class="riga"><input id="cNome" placeholder="patatine, yogurt, la marca…" autocomplete="off" enterkeyhint="search" onkeydown="if(event.key==='Enter')cercaNome(this.value)"><button onclick="cercaNome($('cNome').value)">Cerca</button></div><div id="rNome"></div>
-    <button class="largo" onclick="formAlimento({})">Scrivi i valori a mano</button>
-    ${daHome ? `<button class="largo" onclick="chiudi()">Chiudi</button>` : `<button class="largo" onclick="scegliSlot(dove.p,dove.s)">‹ Tutti i reparti</button>`}`, true);
+  apri(daHome ? corpoNuovoA("Scanner", "Un prodotto", "Leggi il codice, scrivi quanti grammi e poi scegli dove metterlo: un pasto di oggi, la spesa, il frigo o la dispensa.", `<button class="largo" style="margin-top:14px" onclick="chiudi()">Chiudi</button>`)
+    : corpoNuovoA("Alimento nuovo · " + esc(nomeDove()), "Come lo trovi?", dove.s === "v" ? "Scrivi tu i grammi che mangi. Poi lo ritrovi tra «I miei»." : `L'app calcola i grammi per i ${Math.round(bersaglio())} g di ${SEZ[dove.s][2]} di questa sezione. Poi lo ritrovi tra «I miei».`,
+      `<button class="largo" style="margin-top:14px" onclick="scegliSlot(dove.p,dove.s)">‹ Indietro</button>`), true);
 }
 // v70: lo scanner dalla home: apre subito la fotocamera; dopo, il prodotto lo metti dove vuoi tu (homeDove)
 function scanHome() { daHome = true; perPrep = false; dove = { p: momentoOra(), s: null }; scansiona();
@@ -2792,7 +2805,7 @@ async function cercaNome(q) {
   const parole = q.toLowerCase().split(/\s+/), dentro = (n) => parole.every((w) => String(n || "").toLowerCase().includes(w));
   const qui = prodVisibili().filter((p) => dentro(p[1])).map(prodNostro).concat((S.alimenti || []).filter((a) => dentro(a.nome)).map((a) => Object.assign({ kcal: a.per100[0], nostro: 1 }, a)));
   const mostra = (altri, nota) => { const b = $("rNome"); if (!b) return; trovatiNome = qui.concat(altri);
-    b.innerHTML = (trovatiNome.length ? `<div class="card pasto"><ul>` + trovatiNome.map((a, n) => `<li class="sp" onclick="formAlimento(Object.assign({ trovato: 1 }, trovatiNome[${n}]))"><span>${esc(a.nome)}${a.nostro ? '<br><small class="muto">già nel nostro archivio</small>' : ""}</span><b>${Math.round(a.kcal)} kcal / 100 g</b></li>`).join("") + `</ul></div>` : "") + `<p class="muto">${nota}</p>`; };
+    b.innerHTML = (trovatiNome.length ? `<div class="sAeti">Trovati <em>${trovatiNome.length}</em></div>` + trovatiNome.map((a, n) => `<button class="sAv" onclick="formAlimento(Object.assign({ trovato: 1 }, trovatiNome[${n}]))"><span class="o">${icoA(icoFam(famiglia(a.nome)))}</span><span class="t"><b>${esc(a.nome)}</b><small>${a.nostro ? "già nel nostro archivio" : "Open Food Facts"}</small></span><span class="g">${Math.round(a.kcal)}<small> kcal</small></span></button>`).join("") : "") + `<p class="muto">${nota}</p>`; };
   mostra([], `Cerco «${esc(q)}» nell'archivio pubblico…`);
   try {
     const r = await fetch("https://world.openfoodfacts.org/cgi/search.pl?search_terms=" + encodeURIComponent(q) + "&search_simple=1&action=process&json=1&page_size=20&fields=code,product_name,product_name_it,brands,serving_quantity,nutriments,nova_group");
@@ -2907,7 +2920,7 @@ function formAlimento(a) {
   bozza = { codice: a.codice || "", per100: (a.per100 || new Array(10).fill(0)).slice(), toccato: 0, auto: 0, ext: a.ext || {}, p0: (a.per100 || []).slice(0, 5), orig: a.orig || (a.nostro ? "nostro" : a.trovato ? "off" : "mano"),
     pz: a.pz != null ? a.pz : !a.orig && !("s" in a) && (a.trovato || a.nostro) ? a.porz || null : null };   // pz = peso di un pezzo, se si sa while (bozza.per100.length < 10) bozza.per100.push(0);
   const v = bozza.per100, campo = (id, et, val, ph, extra) => `<div><label>${et}</label><input id="${id}" inputmode="decimal" autocomplete="off" value="${val ? esc(it(Math.round(val * 10) / 10)) : ""}" placeholder="${ph || "0"}" ${extra || 'oninput="aggiornaG()"'}></div>`;
-  apri(testaFoglio("Un altro alimento") + `<div id="aVoto"></div><div class="card esito verde" id="sostMsg"></div>` + (a.nostro ? `<p class="muto">Dal nostro archivio.</p>` : a.trovato ? `<p class="muto">Trovato su Open Food Facts: controlla che i valori siano quelli dell'etichetta.</p>` : "") +
+  apri(`<div class="sA fA"><div class="sAtesta"><div><small>${a.codice ? "Codice " + esc(a.codice) : "Alimento nuovo"}</small><b>${esc(a.nome || "Un altro alimento")}</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div><div id="aVoto"></div><div class="card esito verde" id="sostMsg"></div>` + (a.nostro ? `<p class="muto">Dal nostro archivio.</p>` : a.trovato ? `<p class="muto">Trovato su Open Food Facts: controlla che i valori siano quelli dell'etichetta.</p>` : "") +
     `<label>Nome</label><input id="aNome" value="${esc(a.nome || "")}" placeholder="Es. Philadelphia light" autocomplete="off">` +
     (perPrep || daHome ? "" : `<label>Dove lo metti in ${pastoDi(dove.p).nome.toLowerCase()}</label><div class="g2 dove" id="aDove"></div><p class="muto" id="aCons" style="margin:6px 2px 0"></p>`) + `
     <label>Quanti grammi ne mangi</label><div class="qtaA"><button type="button" aria-label="Meno" onclick="pmG(-1)">−</button><input id="aG" inputmode="decimal" autocomplete="off" placeholder="100" oninput="bozza.toccato=1"><em>g</em><button type="button" aria-label="Più" onclick="pmG(1)">+</button></div>
@@ -2919,7 +2932,7 @@ function formAlimento(a) {
     <label class="riga" style="gap:10px;color:var(--testo)"><input type="checkbox" id="aSalva" ${a.base ? "" : "checked"} style="width:24px;min-height:24px;flex:none"> Tienilo tra i miei alimenti</label>
     ${daHome && !perPrep ? `<h2>Dove lo metti?</h2><div class="g2 doveH"><button class="pri" onclick="homeDove('cibo')">In un pasto di oggi</button><button onclick="homeDove('spesa')">Nella lista della spesa</button>
       <button onclick="homeDove('f')">In frigo</button><button onclick="homeDove('c')">In congelatore</button><button onclick="homeDove('p')">In dispensa</button><button onclick="homeDove('mio')">Solo tra i miei prodotti</button></div>`
-      : `<button class="pri largo" id="aOk" onclick="confAlimento()">${perPrep ? "Aggiungi al piatto" : "Aggiungi a " + nomeDove()}</button>`}<button class="largo" onclick="aggiungiCibo()">Indietro</button>`, true);
+      : `<button class="pri largo" id="aOk" onclick="confAlimento()">${perPrep ? "Aggiungi al piatto" : "Aggiungi a " + nomeDove()}</button>`}<button class="largo" onclick="aggiungiCibo()">‹ Indietro</button></div>`, true);
   aggiornaG();
   if (!bozza.auto && a.porz) $("aG").value = it(a.porz);
   else if (daHome && !perPrep && !$("aG").value) $("aG").value = "100";
@@ -4576,17 +4589,21 @@ function leggiQ(s) {
 const vociDa = (t) => String(t || "").split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean).map(leggiQ);
 // k: "s3" = voce 3 della lista scritta a mano, "c5" = cosa 5 in casa
 const rifQ = (k) => (k[0] === "s" ? listaS() : casaL())[+k.slice(1)];
-function corpoQ(k) {
+function corpoQ(k) {      // v101: nello stile della scelta dell'alimento
   const x = rifQ(k); if (!x) return "";
   const u = x.u || "pz", CH = { pz: [1, 2, 3, 4, 6, 12], g: [100, 200, 250, 500, 1000], ml: [250, 500, 1000, 1500] }[u];
   const via = k[0] === "c" && casaL()[+k.slice(1)] && !qDaSpesa ? `<button onclick="apriCosa(${+k.slice(1)})">‹ Indietro</button>` : `<button onclick="chiudi()">Annulla</button>`;
-  return testaFoglio(esc(x.n)) + `<div class="eti" style="margin-top:12px">Quanto ne ${k[0] === "s" || x.st ? "compri" : "hai"}</div>
-    <div class="statiC">${Object.entries(UNI).map(([k2, t]) => `<button class="${u === k2 ? "qui" : ""}" onclick="unQ('${k}','${k2}')">${t}</button>`).join("")}</div>
-    <input id="qN" type="number" inputmode="decimal" min="0" step="any" value="${x.q || ""}" placeholder="${u === "pz" ? "Quanti pezzi?" : u === "g" ? "Quanti grammi?" : "Quanti ml?"}" style="margin-top:12px;font-size:24px;font-weight:800;text-align:center" onkeydown="if(event.key==='Enter')metQ('${k}')">
-    <div class="chips">${CH.map((n) => `<button class="chip ${x.q === n && x.u === u ? "ok" : ""}" onclick="$('qN').value=${n};metQ('${k}')">${qT({ q: n, u })}</button>`).join("")}</div>
+  return `<div class="sA"><div class="sAtesta"><div><small>${k[0] === "s" || x.st ? "Spesa · quanto ne compri" : "Quanto ne hai"}</small><b>${esc(x.n)}</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
+    <div class="sAdosa piatta" style="margin-top:14px">
+      <div class="sArap">${Object.entries({ pz: "Pezzi", g: "Grammi", ml: "Ml" }).map(([k2, t]) => `<button class="${u === k2 ? "on" : ""}" onclick="unQ('${k}','${k2}')">${t}</button>`).join("")}</div>
+      <div class="sAstep"><button aria-label="Meno" onclick="pmQ(-1)">−</button><label><input id="qN" type="number" inputmode="decimal" min="0" step="any" value="${x.q || ""}" placeholder="—" onkeydown="if(event.key==='Enter')metQ('${k}')"><span>${{ pz: "pz", g: "g", ml: "ml" }[u]}</span></label><button aria-label="Più" onclick="pmQ(1)">+</button></div>
+      <div class="sArap">${CH.map((n) => `<button class="${x.q === n && x.u === u ? "on" : ""}" onclick="$('qN').value=${n};metQ('${k}')">${qT({ q: n, u })}</button>`).join("")}</div>
+    </div>
     <div class="g2" style="margin-top:16px">${via}<button class="pri" onclick="metQ('${k}')">Salva</button></div>
-    ${x.q ? `<button class="largo" onclick="$('qN').value='';metQ('${k}')">Togli la quantità</button>` : ""}`;
+    ${x.q ? `<button class="largo" onclick="$('qN').value='';metQ('${k}')">Togli la quantità</button>` : ""}</div>`;
 }
+function pmQ(d) { const i = $("qN"), u = (document.querySelector(".sArap button.on") || {}).textContent === "Grammi" ? "g" : /Ml/.test((document.querySelector(".sArap button.on") || {}).textContent) ? "ml" : "pz";
+  const v = parseFloat(String(i.value).replace(",", ".")) || 0; i.value = Math.max(0, Math.round((v + d * STEP_C[u]) * 10) / 10) || ""; vib(); }
 let qDaSpesa = false;
 function apriQ(k, spesa) { qDaSpesa = !!spesa; apri(corpoQ(k)); }
 function unQ(k, u) { const x = rifQ(k); if (!x) return; const v = $("qN").value; x.u = u; $("foglio").innerHTML = corpoQ(k); $("qN").value = v; }
@@ -4862,20 +4879,36 @@ function aggCasa(t, d) {
 }
 
 /* ---- una cosa: quanto ce n'è, quantità, scadenza (o data del congelamento), dove sta ---- */
-function corpoCosa(i) {
+function corpoCosa(i) {      // v101: nello stile della scelta dell'alimento (punti di luce, − e +), tutto si salva subito
   const x = casaL()[i]; if (!x) return "";
-  const chipD = (g, t) => { const v = g == null ? "" : meno(oggi(), -g); return `<button class="chip ${(x.sc || "") === v ? "ok" : ""}" onclick="dataCosa(${i},'sc','${v}')">${t}</button>`; };
-  return testaFoglio(esc(x.n)) +
-    `<div class="eti" style="margin-top:12px">Quanto ce n'è</div><div class="statiC">${statoT.map((t, s) => `<button class="${x.st === s ? "qui" : ""}" onclick="statoCosa(${i},${s})"><i class="mini s${s}"></i>${maiusc(t)}</button>`).join("")}</div>
-    ${x.st >= 1 ? `<p class="muto">È nella lista della spesa, sotto «Manca in casa».</p>` : ""}
-    <button class="blocco qBlocco" onclick="apriQ('c${i}')"><span><b>Quantità</b><small>${qT(x) || "Non scritta: tocca per metterla, in pezzi o in grammi"}</small></span><em>›</em></button>` +
+  const u = x.u || uDef(x.n), chipD = (g, t) => { const v = g == null ? "" : meno(oggi(), -g); return `<button class="${(x.sc || "") === v ? "on" : ""}" onclick="dataCosa(${i},'sc','${v}')">${t}</button>`; };
+  const ICO_ST = ['<circle cx="12" cy="12" r="8"/><path d="M5 13.5h14" /><path d="M4.5 12a7.5 7.5 0 0015 0z" fill="currentColor" stroke="none" opacity=".55"/>',
+    '<circle cx="12" cy="12" r="8"/><path d="M5.5 16h13"/><path d="M6.6 16.5a7.5 7.5 0 0010.8 0z" fill="currentColor" stroke="none" opacity=".55"/>', '<circle cx="12" cy="12" r="8"/><path d="M7 17L17 7"/>'];
+  const ICO_D = { f: '<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M6 9.5h12M9 5.5v2M9 12.5v3"/>', c: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5"/>',
+    p: '<path d="M3 8h18M3 15h18M4 8v13M20 8v13"/><rect x="6" y="3" width="4" height="5" rx="1"/><rect x="13" y="10" width="4" height="5" rx="1"/>' };
+  return `<div class="sA">
+    <div class="sAtesta"><div><small>${LUOGO[x.d]}${x.d === "c" && x.cg ? " · " + daQuanto(x.cg) : ""}</small><b>${esc(x.n)}</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
+    <div class="sAeti">Quanto ce n'è</div>
+    <div class="sAorbi t3">${statoT.map((t, st) => `<button class="sAorb${x.st === st ? " on" : ""}" onclick="statoCosa(${i},${st})"><span>${icoA0(ICO_ST[st])}</span><b>${maiusc(t)}</b></button>`).join("")}</div>
+    ${x.st >= 1 ? `<p class="muto" style="text-align:center;margin:8px 0 0">È nella lista della spesa, sotto «Manca in casa».</p>` : ""}
+    <div class="sAeti">Quantità</div>
+    <div class="sAdosa piatta">
+      <div class="sArap">${Object.entries({ pz: "Pezzi", g: "Grammi", ml: "Ml" }).map(([k, t]) => `<button class="${u === k ? "on" : ""}" onclick="unCosa(${i},'${k}')">${t}</button>`).join("")}</div>
+      <div class="sAstep"><button aria-label="Meno" onclick="pmCosa(${i},-1)">−</button><label><input id="cQx" type="number" inputmode="decimal" min="0" step="any" value="${x.q || ""}" placeholder="—" onchange="qCosa(${i},this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>${{ pz: "pz", g: "g", ml: "ml" }[u]}</span></label><button aria-label="Più" onclick="pmCosa(${i},1)">+</button></div>
+      <div class="sArap">${RAP_C[u].map((q) => `<button class="${x.q === q && (x.u || u) === u ? "on" : ""}" onclick="qCosa(${i},${q})">${qT({ q, u })}</button>`).join("")}${x.q ? `<button onclick="qCosa(${i},'')">Nessuna</button>` : ""}</div>
+    </div>` +
     (x.d === "c"
-      ? `<div class="eti" style="margin-top:6px">Congelato il</div><input type="date" value="${x.cg || ""}" max="${oggi()}" onchange="dataCosa(${i},'cg',this.value)">${x.cg ? `<p class="muto">${maiusc(daQuanto(x.cg))} nel congelatore.</p>` : ""}`
-      : `<div class="eti" style="margin-top:6px">Scadenza <small class="muto">· facoltativa</small></div><div class="chips">${chipD(null, "Nessuna")}${chipD(2, "Tra 2 giorni")}${chipD(5, "Tra 5 giorni")}${chipD(7, "Tra una settimana")}${chipD(30, "Tra un mese")}</div>
-         <input type="date" style="margin-top:10px" value="${x.sc || ""}" onchange="dataCosa(${i},'sc',this.value)">${x.sc ? `<p class="muto">${maiusc(scadeT(x))}.</p>` : ""}`) +
-    `<div class="eti" style="margin-top:16px">Dove sta</div><div class="statiC">${["f", "c", "p"].map((d) => `<button class="${x.d === d ? "qui" : ""}" onclick="spostaCosa(${i},'${d}')">${LUOGO[d]}</button>`).join("")}</div>
-    <div class="g2" style="margin-top:18px"><button class="per" onclick="togliCosa(${i})">Togli ${DAL[x.d]}</button><button class="pri" onclick="chiudi()">Fatto</button></div>`;
+      ? `<div class="sAeti">Congelato il</div><input class="dataA" type="date" value="${x.cg || ""}" max="${oggi()}" onchange="dataCosa(${i},'cg',this.value)">`
+      : `<div class="sAeti">Scadenza <em>facoltativa</em></div><div class="sArap">${chipD(null, "Nessuna")}${chipD(2, "2 giorni")}${chipD(5, "5 giorni")}${chipD(7, "1 settimana")}${chipD(30, "1 mese")}</div>
+         <input class="dataA" type="date" value="${x.sc || ""}" onchange="dataCosa(${i},'sc',this.value)">${x.sc ? `<p class="muto" style="text-align:center;margin:6px 0 0">${maiusc(scadeT(x))}.</p>` : ""}`) +
+    `<div class="sAeti">Dove sta</div>
+    <div class="sAorbi t3">${["f", "c", "p"].map((d) => `<button class="sAorb${x.d === d ? " on" : ""}" onclick="spostaCosa(${i},'${d}')"><span>${icoA0(ICO_D[d])}</span><b>${LUOGO[d]}</b></button>`).join("")}</div>
+    <div class="g2" style="margin-top:18px"><button class="per" onclick="togliCosa(${i})">Togli ${DAL[x.d]}</button><button class="pri" onclick="chiudi()">Fatto</button></div></div>`;
 }
+const icoA0 = (path) => `<svg viewBox="0 0 24 24">${path}</svg>`;
+function unCosa(i, u) { const x = casaL()[i]; if (!x) return; x.u = u; vib(); rifaiCosa(i); }
+function qCosa(i, v) { const x = casaL()[i]; if (!x) return; const q = parseFloat(String(v).replace(",", ".")); if (q > 0) { x.q = q; x.u = x.u || uDef(x.n); } else { delete x.q; } vib(); rifaiCosa(i); }
+function pmCosa(i, d) { const x = casaL()[i]; if (!x) return; const u = x.u || uDef(x.n), v = parseFloat(String($("cQx").value).replace(",", ".")) || 0; x.u = u; qCosa(i, Math.max(0, Math.round((v + d * STEP_C[u]) * 10) / 10)); }
 function apriCosa(i) { qDaSpesa = false; apri(corpoCosa(i)); }
 function rifaiCosa(i) { salva(); tieni(disegna); if (foglioSu) { const f = $("foglio"), y = f.scrollTop; f.innerHTML = corpoCosa(i); f.scrollTop = y; } }
 function statoCosa(i, s) {
@@ -5817,7 +5850,7 @@ function costA(box) {
       const a = ANG[j] * Math.PI / 180, px = gx + Math.cos(a) * 56, py = gy + Math.sin(a) * 50, e = document.createElement("button");
       e.className = "alA"; e.style.left = px + "px"; e.style.top = py + "px";
       if (o.piu) { e.innerHTML = `<i></i><span>+${o.piu}</span>`; e.onclick = () => sceltaR(s0); }
-      else { e.innerHTML = `<i></i><span>${esc(o.v.n)}</span>`; e.onclick = () => togliRA(o.i); e.setAttribute("aria-label", "Togli " + o.v.n); }
+      else { let nn = o.v.n.split(/ o | \(|,/)[0].replace(/ (magro|magra|a fette|senza pelle|al naturale)$/i, ""); if (nn.length > 15) nn = nn.slice(0, 15).replace(/\s+\S*$/, ""); e.innerHTML = `<i></i><span>${esc(nn)}</span>`; e.onclick = () => togliRA(o.i); e.setAttribute("aria-label", "Togli " + o.v.n); }
       box.appendChild(e); L.push([gx, gy, px, py]);
       const sp = e.querySelector("span"), r0 = sp.getBoundingClientRect(), rb = box.getBoundingClientRect();     // le scritte non escono dai bordi
       if (r0.left < rb.left + 2) sp.style.marginLeft = rb.left + 2 - r0.left + "px"; if (r0.right > rb.right - 2) sp.style.marginLeft = rb.right - 2 - r0.right + "px";
@@ -5831,19 +5864,30 @@ function costA(box) {
     sferaA(x, cx, cy, R, t, 1, false, 0.55); });
 }
 // una variante della ricetta: un ingrediente cambiato (i >= 0) o uno in più (i = -1, nella sezione s)
-function cambiaIngR(n, i, s0) {
+function cambiaIngR(n, i, s0) {      // v101: nello stile della scelta dell'alimento: ricerca, tipi come punti di luce, righe con i grammi
   const r = RICETTE[n], old = i >= 0 ? r.ing[i] : null, s = old ? old.s : s0, pid = pastoR(r);
   const V = ingCat()[s].filter((v) => !r.ing.some((y) => y.k === v.k));
   const gDi = (v) => { const ing = r.ing.slice(); if (old) ing[i] = ri(v.k, optSw(old, s)); else ing.push(ri(v.k));
     const o = grammiR({ ...r, ing }, pid).find((z) => z.x.k === v.k); return o && o.it && o.g ? qtaA({ ...o.it, g: o.g }) : ""; };
-  const G = perFamiglia(V.map((v, j) => Object.assign({ j }, v)), (v) => v.n, s);
-  apri(testaFoglio(old ? "Al posto di " + esc(corto(old).toLowerCase()) : "Aggiungi " + SEZ[s][3], `apriR(${n})`) + `<p class="muto">${old ? "Tutti gli alimenti dello stesso tipo" : "Si aggiunge accanto agli altri e i grammi si dividono"}: i grammi sono già calcolati per la ricetta.</p>
-    <input id="cIngR" placeholder="Cerca…" autocomplete="off" oninput="filtraIngR(this.value)">` +
-    G.map((g) => `<div class="fIngR"><div class="eti" style="margin-top:12px">${esc(g.f)}</div><ul class="listaC">${g.el.map((v) => `<li class="spL" data-n="${esc(v.n.toLowerCase())}" onclick="scegliIngR(${n},${i},'${s}','${v.k}')">${thC(v.n)}<span><b>${esc(v.n)}</b></span><em class="gA">${gDi(v)}</em></li>`).join("")}</ul></div>`).join("") +
-    `<button class="largo" onclick="apriR(${n})">‹ Indietro</button>`, true);
+  const G = perFamiglia(V.map((v, j) => Object.assign({ j }, v)), nomeFamR, s);
+  const f0 = old ? famiglia(nomeFamR({ n: corto(old) })) : null, cat = G.some((g) => g.f === f0) ? f0 : (G[0] || {}).f;
+  SI = { cat };
+  apri(`<div class="sA"><div class="sAtesta"><div><small>${esc(r.nome)}</small><b>${old ? "Al posto di " + esc(corto(old).toLowerCase()) : "Aggiungi " + SEZ[s][3]}</b></div><button class="ico" aria-label="Torna alla ricetta" onclick="apriR(${n})">✕</button></div>
+    <div class="sAcerca"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="cIngR" placeholder="Cerca un alimento" autocomplete="off" oninput="filtraIngR(this.value)"></label></div>
+    <div class="sAorbi${G.length > 10 ? " molti" : ""}" id="iRorbi">${G.map((g) => `<button class="sAorb${g.f === cat ? " on" : ""}" data-c="${esc(g.f)}" onclick="catIR(this.dataset.c)"><span>${icoA(icoFam(g.f))}</span><b>${esc(FAM_CORTO[g.f] || g.f)}</b></button>`).join("")}</div>
+    <p class="muto" style="margin:10px 4px 0">${old ? "I grammi sono già calcolati per la ricetta" : "Si aggiunge accanto agli altri e i grammi si dividono"}.</p>` +
+    G.map((g) => `<div class="fIngR" data-f="${esc(g.f)}"${g.f === cat ? "" : ' style="display:none"'}><div class="sAeti">${esc(g.f)} <em>${g.el.length}</em></div>${g.el.map((v) => `<button class="sAv" data-n="${esc(v.n.toLowerCase())}" onclick="scegliIngR(${n},${i},'${s}','${v.k}')"><span class="o">${icoA(icoFam(famiglia(nomeFamR(v))))}</span><span class="t"><b>${esc(v.n)}</b></span><span class="g">${gDi(v)}</span></button>`).join("")}</div>`).join("") +
+    `<button class="largo" style="margin-top:14px" onclick="apriR(${n})">‹ Indietro</button></div>`, true);
 }
+let SI = null;
+function catIR(c) { SI = { cat: c }; const q = $("cIngR"); if (q) q.value = ""; document.querySelectorAll("#iRorbi .sAorb").forEach((b) => b.classList.toggle("on", b.dataset.c === c));
+  document.querySelectorAll(".fIngR").forEach((b) => { b.style.display = b.dataset.f === c ? "" : "none"; b.querySelectorAll(".sAv").forEach((l) => (l.style.display = "")); }); vib(); }
 const optSw = (old, s) => Object.assign({}, old.q ? { q: old.q } : {}, s === "v" && old.g ? { g: old.g } : {});
-function filtraIngR(q) { q = q.toLowerCase().trim(); document.querySelectorAll(".fIngR").forEach((b) => { let k = 0; b.querySelectorAll("li").forEach((l) => { const si = !q || l.dataset.n.includes(q); l.style.display = si ? "" : "none"; k += si; }); b.style.display = k ? "" : "none"; }); }
+function filtraIngR(q) {
+  q = q.toLowerCase().trim(); const o = $("iRorbi"); if (o) o.classList.toggle("spento", q.length >= 2);
+  document.querySelectorAll(".fIngR").forEach((b) => { if (q.length < 2) { b.style.display = SI && b.dataset.f === SI.cat ? "" : "none"; b.querySelectorAll(".sAv").forEach((l) => (l.style.display = "")); return; }
+    let k = 0; b.querySelectorAll(".sAv").forEach((l) => { const si = l.dataset.n.includes(q); l.style.display = si ? "" : "none"; k += si; }); b.style.display = k ? "" : "none"; });
+}
 function scegliIngR(n, i, s, k) {
   const r = RICETTE[n], ing = r.ing.slice(), nuovo = corto(ri(k)).toLowerCase(); let nome = r.nome;
   if (i >= 0) { const vec = corto(ing[i]).toLowerCase(), re = new RegExp(vec.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
