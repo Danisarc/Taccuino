@@ -1156,6 +1156,32 @@ body[data-casa] .sAcerca input { background:none !important; border:0 !important
 /* v103: le scritte della sagoma si leggono anche sopra la figura (mani su Fianchi e Vita): contorno scuro sotto il testo */
 svg.corpo .et text { paint-order:stroke; stroke:#06102a; stroke-width:4.5px; stroke-linejoin:round; }
 svg.corpo .en { fill:#cfdcff; }
+/* v107: fine della seduta */
+.fineA { position:relative; text-align:center; padding-top:6px; }
+.fineA .chiudiF { position:absolute; right:0; top:0; }
+.sferaF { position:relative; width:190px; height:190px; margin:8px auto 0; }
+.sferaF svg { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 0 22px rgba(217,180,255,.45)); animation:respiraF 3.2s ease-in-out infinite; }
+.sferaF .anF { stroke-dasharray:540.4; stroke-dashoffset:0; } .sferaF.vai .anF { animation:chiudeF 1.1s cubic-bezier(.3,.7,.2,1) .15s backwards; }
+@keyframes chiudeF { from { stroke-dashoffset:540.4; } to { stroke-dashoffset:0; } }
+@keyframes respiraF { 0%,100% { transform:scale(1); } 50% { transform:scale(1.025); } }
+.sferaF > div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.sferaF b { font-family:var(--tit); font-size:52px; color:#fff; line-height:1; text-shadow:0 0 18px rgba(11,31,77,.6); } .sferaF small { margin-top:6px; font-size:10px; letter-spacing:3px; text-transform:uppercase; color:#fff; }
+.titF { font-family:var(--tit); font-size:27px; color:#fff; margin:16px 0 4px; text-transform:none; letter-spacing:-.3px; font-weight:800; } .titF em { font-style:normal; color:#D9B4FF; }
+.sotF { font-size:13.5px; color:#a8b5dc; margin:0; }
+.fineA .numA { margin:20px 0 16px; }
+.fineA .etiA { text-align:left; }
+.recsR { margin:6px 0 4px; text-align:left; }
+.recR { display:flex; align-items:center; gap:12px; padding:11px 2px; border-bottom:1px solid rgba(142,197,255,.1); font-size:14.5px; color:#fff; }
+.recR i { font-style:normal; color:#FFE0B2; text-shadow:0 0 10px #FFE0B2; } .recR span { flex:1; } .recR b { font-weight:600; }
+.cfTesto { font-size:13px; color:#a8b5dc; text-align:left; margin:14px 2px 6px; } .cfTesto b { color:#fff; }
+.cfD { text-align:left; margin:4px 0 16px; border:1px solid rgba(142,197,255,.15); border-radius:18px; padding:0 14px; background:rgba(11,31,77,.35); }
+.cfD summary { padding:12px 0; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#8EC5FF; cursor:pointer; list-style:none; } .cfD summary::-webkit-details-marker { display:none; }
+.cfD summary::after { content:" ›"; } .cfD[open] summary::after { content:" ⌄"; }
+.cfR { display:flex; align-items:center; gap:10px; padding:9px 0; border-top:1px solid rgba(142,197,255,.08); }
+.cfR span { flex:1; min-width:0; font-size:14px; color:#fff; } .cfR small { display:block; font-size:11.5px; color:#7f8db8; }
+.cfR b { font-size:12.5px; white-space:nowrap; color:#a8b5dc; font-weight:600; } .cfR b.rec { color:#FFE0B2; } .cfR b.su { color:#8EC5FF; } .cfR b.giu { color:#D9B4FF; }
+.notaF { font-size:11.5px; color:#7f8db8; margin:8px 0 12px; }
+.bordoA { display:block; width:100%; margin-top:10px; padding:14px; border-radius:999px; background:none; border:1px solid rgba(142,197,255,.4); box-shadow:none; color:#fff; font-size:12px; letter-spacing:2.5px; text-transform:uppercase; }
 /* v106: recupero dentro la pagina dell'esercizio */
 .recIn { display:flex; align-items:center; gap:10px; margin-top:10px; padding:6px 8px; border-radius:999px; border:1px solid rgba(142,197,255,.4); background:rgba(11,31,77,.6); color:#c8d4f6; font-size:14px; }
 .recIn .recA { display:block; width:30px; height:30px; flex:none; } .recIn span { flex:1; } .recIn b { font-family:var(--tit); font-size:20px; color:#fff; margin-left:6px; font-variant-numeric:tabular-nums; }
@@ -3603,6 +3629,7 @@ const forza = (e) => e.serie.reduce((m, r) => Math.max(m, r.kg ? r.kg * (1 + r.r
 const cima = (e) => e.serie.reduce((m, r) => ((r.kg || 0) > m.kg || ((r.kg || 0) === m.kg && (r.rip || 0) > m.rip) ? { kg: r.kg || 0, rip: r.rip || 0 } : m), { kg: -1, rip: -1 });
 const cmpCima = (a, b) => a.kg - b.kg || a.rip - b.rip;
 function riepilogo(id, appena) {
+  if (sezA === "all" || sezA === "nut") return riepilogoA(id, appena);      // v107: Arise
   const s = S.sedute.find((x) => x.id === id); if (!s) return;
   const prima = S.sedute.filter((x) => x.id !== id && (x.data < s.data || (x.data === s.data && x.id < s.id)));
   let serie = 0, vol = 0, su = 0, conf = 0, rec = 0, righe = "";
@@ -3626,6 +3653,44 @@ function riepilogo(id, appena) {
     <p class="muto">Il confronto è sulla serie più pesante: prima conta il carico, a parità di carico le ripetizioni.</p>
     <button class="pri largo" onclick="chiudi();vai('esporta')">Invia al coach</button><button class="largo" onclick="chiudi()">Chiudi</button>`, true);
   muovi($("foglio"), null); if (appena) vib(rec ? [30, 70, 30, 70, 120] : 30);
+}
+/* v107: fine della seduta in Arise (anteprima 4): la sfera della seduta con un anello di luce che si chiude, i numeri, i record di oggi,
+   il confronto esercizio per esercizio. La seduta è già salvata quando si apre: "Salva" chiude, "Invia anche al coach" apre l'invio. */
+function riepilogoA(id, appena) {
+  const s = S.sedute.find((x) => x.id === id); if (!s) return;
+  const prima = S.sedute.filter((x) => x.id !== id && (x.data < s.data || (x.data === s.data && x.id < s.id)));
+  let serie = 0, vol = 0, su = 0, conf = 0, recs = "", righe = "";
+  for (const e of s.es) {
+    serie += e.serie.length; for (const r of e.serie) if (r.kg) vol += r.kg * r.rip;
+    const vecchi = prima.map((x) => x.es.find((y) => y.id === e.id)).filter(Boolean), v = cima(e);
+    let st = "nuovo", tx = "prima volta";
+    if (vecchi.length) {
+      conf++; const pv = cima(vecchi[vecchi.length - 1]), best = vecchi.map(cima).sort(cmpCima).pop(), dl = cmpCima(v, pv);
+      const q = v.kg !== pv.kg ? (v.kg > pv.kg ? "+" : "") + it(Math.round((v.kg - pv.kg) * 100) / 100) + " kg" : (v.rip > pv.rip ? "+" : "") + it(v.rip - pv.rip) + (e.u === "sec" ? '"' : e.u === "min" ? "'" : " rip");
+      if (cmpCima(v, best) > 0) { st = "rec"; tx = "record " + q; su++; recs += `<div class="recR"><i>★</i><span>${esc(e.nome)}</span><b>${v.kg > 0 ? it(v.kg) + " kg × " : ""}${it(v.rip)}${unita(e)}</b></div>`; }
+      else if (dl > 0) { st = "su"; tx = "▲ " + q; su++; } else if (dl < 0) { st = "giu"; tx = "▼ " + q; } else { st = "pari"; tx = "= uguale"; }
+    }
+    righe += `<div class="cfR"><span>${esc(e.nome)}<small>${esc(testoSerie(e, e.serie))}</small></span><b class="${st}">${tx}</b></div>`;
+  }
+  const k = s.tipo || "L", let_ = k === "M" ? "Mini" : k === "F" ? "Fiato" : k === "L" ? "Libera" : k, q = quadro();
+  const ord = ["Prima", "Seconda", "Terza", "Quarta", "Quinta"], sett = "ABC".includes(k) && s.data >= q.lun && s.data <= q.domenica ? S.sedute.filter((x) => x.data >= q.lun && x.data <= q.domenica && "ABC".includes(x.tipo) && (x.data < s.data || (x.data === s.data && x.id <= s.id))).length : 0;
+  const sotto = sett ? `${ord[sett - 1] || sett + "ª"} di tre questa settimana` : `${esc(s.corto || s.nome)} · ${nomeGiorno(s.data)} ${dataIt(s.data)}`;
+  apri(`<div class="sA fineA"><button class="ico chiudiF" aria-label="Chiudi" onclick="chiudi()">✕</button>
+    <div class="sferaF${appena ? " vai" : ""}"><svg viewBox="0 0 200 200"><defs><linearGradient id="fG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8EC5FF"/><stop offset=".55" stop-color="#D9B4FF"/><stop offset="1" stop-color="#FFE0B2"/></linearGradient>
+      <radialGradient id="fS" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#f4f0ff"/><stop offset=".35" stop-color="#c3b8f0"/><stop offset=".7" stop-color="#7d8fd8"/><stop offset="1" stop-color="#2a3a86"/></radialGradient></defs>
+      <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(142,197,255,.12)" stroke-width="4"/>
+      <circle class="anF" cx="100" cy="100" r="86" fill="none" stroke="url(#fG)" stroke-width="4" stroke-linecap="round" transform="rotate(-90 100 100)"/>
+      <circle cx="100" cy="100" r="66" fill="url(#fS)"/><circle cx="100" cy="100" r="66" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/></svg>
+      <div><b>${esc(let_)}</b><small>${appena ? "fatta" : dataIt(s.data)}</small></div></div>
+    <h2 class="titF">${appena ? `Seduta <em>completata</em>` : `Riepilogo`}</h2><p class="sotF">${sotto}</p>
+    <div class="numA"><div><b>${s.minuti ? cnt(s.minuti, s.minuti) + "'" : "–"}</b><small>durata</small></div><div><b>${cnt(serie, serie)}</b><small>serie</small></div><div><b>${vol ? cnt(Math.round(vol), mila(vol), 0, 1) : "–"}</b><small>kg totali</small></div></div>
+    ${recs ? `<div class="etiA">Record di oggi</div><div class="recsR">${recs}</div>` : ""}
+    <p class="cfTesto">${conf ? `<b>${su} ${su === 1 ? "esercizio" : "esercizi"} su ${conf}</b> meglio dell'ultima volta.` : "Prima seduta registrata: dalla prossima vedrai qui i confronti."}${s.pronto ? ` Come stavi: ${s.pronto.tot}/25, ${livello(s.pronto.tot).nome.toLowerCase()}${s.pronto.piena ? " (hai scelto la seduta piena)" : ""}.` : ""}</p>
+    <details class="cfD"><summary>Esercizio per esercizio</summary>${righe}<p class="notaF">Il confronto è sulla serie più pesante: prima conta il carico, a parità di carico le ripetizioni.</p></details>
+    <button class="pri grandeA" onclick="chiudi()">${appena ? "Salva" : "Chiudi"}</button>
+    <button class="bordoA" onclick="chiudi();vai('esporta')">Invia ${appena ? "anche " : ""}al coach</button>
+    ${appena ? `<p class="notaF" style="text-align:center">La seduta è già salvata. Se non la invii ora, resta tra quelle da mandare al coach.</p>` : ""}</div>`, true);
+  muovi($("foglio"), null); if (appena) vib(recs ? [30, 70, 30, 70, 120] : 30);
 }
 function annulla() { if (confirm(S.corso.sid ? "Chiudo senza salvare le modifiche?" : "Cancello la seduta in corso senza salvarla?")) { S.corso = null; esAperto = null; salva(); timerStop(); disegna(); } }
 function riapri(id) {
