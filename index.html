@@ -1156,6 +1156,11 @@ body[data-casa] .sAcerca input { background:none !important; border:0 !important
 /* v103: le scritte della sagoma si leggono anche sopra la figura (mani su Fianchi e Vita): contorno scuro sotto il testo */
 svg.corpo .et text { paint-order:stroke; stroke:#06102a; stroke-width:4.5px; stroke-linejoin:round; }
 svg.corpo .en { fill:#cfdcff; }
+/* v106: recupero dentro la pagina dell'esercizio */
+.recIn { display:flex; align-items:center; gap:10px; margin-top:10px; padding:6px 8px; border-radius:999px; border:1px solid rgba(142,197,255,.4); background:rgba(11,31,77,.6); color:#c8d4f6; font-size:14px; }
+.recIn .recA { display:block; width:30px; height:30px; flex:none; } .recIn span { flex:1; } .recIn b { font-family:var(--tit); font-size:20px; color:#fff; margin-left:6px; font-variant-numeric:tabular-nums; }
+.recIn button { min-height:0; padding:6px 12px; border-radius:999px; background:none; border:1px solid rgba(142,197,255,.3); box-shadow:none; color:#c8d4f6; font-size:13px; } .recIn button:last-child { border:0; padding:6px 8px; }
+.recIn.fine { border-color:#FFE0B2; color:#FFE0B2; } .recIn.fine .recInG { stroke:#FFE0B2; }
 /* v105: la seduta in Arise */
 .prA .prGiro { position:relative; width:170px; height:170px; margin:6px auto 0; }
 .prA .prGiro svg { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 0 16px rgba(142,197,255,.35)); }
@@ -1514,7 +1519,7 @@ function disegna() {
   if (tab === "allena" && !S.corso && sub === "spesa") delete document.body.dataset.tema; else document.body.dataset.tema = "scheda";   // v60: palette della scheda in tutta l'app, tranne spesa, frigo e dispensa
   const di = daInviare(); $("nav").classList.toggle("nuovo", !!(di.s || di.g));      // pallino sulla voce Coach: c'è qualcosa da inviare
   if (tab === "diario" && vistaFoto) caricaFoto();
-  $("pan").style.display = inSeduta && tInt ? "block" : "none";      // in basso resta solo il timer di recupero, quando gira
+  $("pan").style.display = inSeduta && tInt && !$("recIn") ? "block" : "none"; if ($("recIn")) tic();      // in basso resta solo il timer di recupero, quando gira
   allinea(); ancoraPoi();
 }
 /* La barra deve stare sul bordo basso della parte VISIBILE dello schermo. Sul telefono, passando da una pagina lunga a una corta,
@@ -3468,6 +3473,8 @@ function vEsercizioA(i) {
     const o = r.ok ? null : obiettivo(e, s), iw = c.es.findIndex((x) => !x.nokg && x.t === "m"), uv = u ? u.serie[Math.min(s, u.serie.length - 1)] : null;
     const box = (k, v, lab, cl) => `<div class="numBoxA ${cl || ""}"><small>${lab}</small><div><button aria-label="meno" onclick="${k === "rir" ? "pmRir(-1)" : `passo('${k}',-1)`}">−</button>${k === "rir" ? `<b>${v == null ? "–" : v + (v === 4 ? "+" : "")}</b>` : `<input inputmode="decimal" value="${esc(it(v))}" placeholder="–" onfocus="this.select()" onchange="scrivi('${k}',this.value)">`}<button aria-label="più" onclick="${k === "rir" ? "pmRir(1)" : `passo('${k}',1)`}">+</button></div></div>`;
     h += `<div class="etiA" style="margin-top:18px">Serie ${s + 1} di ${e.sets.length}${r.ok ? " · modifica" : ""}</div>`;
+    // v106: il recupero sta qui, nella pagina, sopra i numeri: la pillola fissa in basso copriva il tasto Fatto scorrendo
+    if (tInt) h += `<div class="recIn" id="recIn"><svg class="recA" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle class="recInG" cx="18" cy="18" r="15" stroke-dasharray="94.25" transform="rotate(-90 18 18)"/></svg><span>Recupero <b class="tIn">0:00</b></span><button onclick="timerPiu(30)">+30"</button><button aria-label="Ferma il recupero" onclick="timerStop()">✕</button></div>`;
     if (o) h += `<div class="obiA"><span>Obiettivo</span><b>${esc(unaSerie(e, o))}</b><small>${o.perche}</small></div>`;
     else if (!r.ok) h += `<div class="obiA"><span>Prima volta</span><small>cerca ${e.nokg ? "il ritmo" : "il carico"} che ti lascia ${e.norir ? "margine" : rirSeduta(e) + " ripetizioni nel serbatoio"}</small></div>`;
     if (!r.ok && c.cur.e === iw && s === 0 && r.kg) h += `<div class="obiA"><span>Riscaldamento</span><small>${it(arrot(r.kg * 0.5, e.p))} kg × 8, poi ${it(arrot(r.kg * 0.75, e.p))} kg × 4</small></div>`;
@@ -3634,11 +3641,13 @@ let tFine = 0, tInt = null, suonato = false;
 let tTot = 1;
 function timerVia(sec) { tTot = sec * 1000; tFine = Date.now() + sec * 1000; suonato = false; $("rec").style.display = "flex"; $("pan").style.display = "block"; clearInterval(tInt); tInt = setInterval(tic, 250); tic(); }
 function timerPiu(sec) { tTot += sec * 1000; tFine = Math.max(tFine, Date.now()) + sec * 1000; suonato = false; tic(); }
-function timerStop() { clearInterval(tInt); tInt = null; $("rec").style.display = "none"; $("pan").style.display = "none"; }
+function timerStop() { clearInterval(tInt); tInt = null; $("rec").style.display = "none"; $("pan").style.display = "none"; const ri = $("recIn"); if (ri) ri.remove(); }
 function tic() {
   const r = Math.ceil((tFine - Date.now()) / 1000), a = Math.abs(r);
   $("tempo").textContent = (r < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
-  $("rec").classList.toggle("fine", r <= 0); { const g = $("recG"); if (g) g.style.strokeDashoffset = (94.25 * (1 - Math.max(0, Math.min(1, (tFine - Date.now()) / tTot)))).toFixed(1); }
+  $("rec").classList.toggle("fine", r <= 0);
+  { const ri = $("recIn"); if (ri) { ri.classList.toggle("fine", r <= 0); ri.querySelector(".tIn").textContent = $("tempo").textContent; ri.querySelector(".recInG").style.strokeDashoffset = (94.25 * (1 - Math.max(0, Math.min(1, (tFine - Date.now()) / tTot)))).toFixed(1); } }
+  { const g = $("recG"); if (g) g.style.strokeDashoffset = (94.25 * (1 - Math.max(0, Math.min(1, (tFine - Date.now()) / tTot)))).toFixed(1); }
   if (r <= 0 && !suonato) { suonato = true; if (navigator.vibrate) navigator.vibrate([300, 150, 300]); bip(); }
   if (r < -300) timerStop();
 }
