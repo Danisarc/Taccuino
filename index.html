@@ -1035,6 +1035,8 @@ body.attesaA #nav { opacity:0; }
 /* la pagina che entra: tutto sale dalla luce, gli elementi uno dopo l'altro */
 #vista.v-in { animation:entraC .55s cubic-bezier(.16,1,.3,1) both; }
 @keyframes entraC { from { opacity:0; transform:scale(.86); } }
+#vista.v-sez { transform-origin:50% 100%; animation:entraS .5s cubic-bezier(.16,1,.3,1) both; }
+@keyframes entraS { from { opacity:0; transform:translateY(44px) scale(.93); } }
 @keyframes entraA { from { opacity:0; transform:scale(.95); } }
 #vista.v-in .testaA { animation:suA .5s cubic-bezier(.2,.8,.2,1) both; }
 #vista.v-in .nutA > :not(.striscia), #vista.v-av .nutA > :not(.striscia), #vista.v-di .nutA > :not(.striscia), #vista.v-in .blocchiA > *, #vista.v-av .blocchiA > *, #vista.v-di .blocchiA > * { animation:suA .48s cubic-bezier(.2,.8,.2,1) both; }
@@ -1277,8 +1279,8 @@ function disegna() {
     fantasma(v, dir);
   }
   v.innerHTML = (sezA !== "home" || S.corso ? testaA() : "") + { allena: vAllena, diario: vDiario, storico: vStorico, tecnica: vTecnica, esporta: vEsporta }[tab]();
-  if (entrataA) { entrataA = false; dir = "in"; }        // v81: entrata in una sezione dalla home
-  if (dir) { v.classList.remove("v-av", "v-di", "v-ca", "v-in", "voloA"); void v.offsetWidth; v.classList.add("v-" + dir); }
+  if (entrataA) { dir = entrataA === "sez" ? "sez" : "in"; entrataA = false; }        // v81: entrata in una sezione dalla home
+  if (dir) { v.classList.remove("v-av", "v-di", "v-ca", "v-in", "v-sez", "voloA"); void v.offsetWidth; v.classList.add("v-" + dir); }
   if (dir === "in" && sezA !== "home" && !v.classList.contains("attesa") && $("nav").animate) $("nav").animate([{ opacity: 0, translate: "0 24px" }, { opacity: 1, translate: "0 0" }], { duration: 480, delay: 160, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
   muovi(v, prima); vistaPrima = { ch, pf, tab };
   if (sezA === "home" && !scaldato) (window.requestIdleCallback || ((f) => setTimeout(f, 600)))(scaldaA, { timeout: 1500 });
@@ -5024,6 +5026,7 @@ function entra(s) {
   if (entrando) return;
   const v = $("vista");
   // il volo parte solo dalla home; da "Dove ti porto?" (o se manca qualcosa) si cambia sezione e basta
+  if (!casa && !CALMO && v.animate) { cambiaSez(s); return; }
   if (CALMO || !casa || !nodo || !v.animate || !v.querySelector(".scenaA canvas")) { entrando = false; voloA = null; sezA = s; vaiVoce(SEZA[s].radice); return; }
   entrando = true; voloA = true;
   setTimeout(() => { voloA = null; entrando = false; }, VOLO + 1500);      // sicurezza: il volo non resta mai a metà vib(); nodo.classList.add("vaA");
@@ -5064,6 +5067,19 @@ function scaldaA() {
   const d = document.createElement("div"); d.setAttribute("aria-hidden", "true"); d.inert = true;
   d.style.cssText = `position:fixed;left:0;top:0;width:${$("vista").offsetWidth}px;visibility:hidden;pointer-events:none;z-index:-1;contain:layout paint`;
   d.innerHTML = h; d.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); document.body.appendChild(d); d.offsetHeight; d.remove();
+}
+// v88: cambio di sezione da "Dove ti porto?": la pagina vecchia scende verso la sfera e svanisce, la nuova sale dalla sfera.
+// Come il volo: solo transform e opacità, la pagina nuova si disegna nascosta dopo il primo fotogramma.
+function cambiaSez(s) {
+  if (entrando) return; entrando = true;
+  const v = $("vista"), rv = v.getBoundingClientRect();
+  v.removeAttribute("id"); v.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); v.className = "voloA";
+  v.style.cssText = `top:${rv.top}px;left:${rv.left}px;width:${rv.width}px;transform-origin:50% ${innerHeight - rv.top - 40}px`;
+  const n = document.createElement("div"); n.id = "vista"; n.className = "attesa"; v.after(n);
+  v.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(36px) scale(.9)" }], { duration: 280, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
+  requestAnimationFrame(() => setTimeout(() => { entrataA = "sez"; sezA = s; vaiVoce(SEZA[s].radice); }, 0));
+  setTimeout(() => { const w = $("vista"); if (w) w.classList.remove("attesa"); }, 260);
+  setTimeout(() => { v.remove(); entrando = false; }, 300);
 }
 function aHome() { if (!CALMO) entrataA = true; chiudi(); chiudiDove(true); sezA = "home"; tab = "allena"; sub = null; vistaFoto = false; guida = null; disegna(); window.scrollTo(0, 0); }
 
@@ -5201,7 +5217,7 @@ function apriDove() {
   const back = (e) => 1 + 2.4 * (e - 1) ** 3 + 1.4 * (e - 1) ** 2, cl = (v) => Math.max(0, Math.min(1, v)), esce = (e) => 1 - (1 - e) ** 3;
   cv.onclick = (ev) => {
     const hit = D.pos.find((q) => Math.hypot(ev.clientX - q[1], ev.clientY - q[2]) < 38);
-    if (hit) { if (hit[0] === "rou") { entra("rou"); return; } chiudiDove(true); entra(hit[0]); return; }
+    if (hit) { if (hit[0] === "rou") { entra("rou"); return; } chiudiDove(); entra(hit[0]); return; }
     chiudiDove();
   };
   animaA((t) => {
