@@ -873,12 +873,13 @@ body.homeA { padding-bottom:0; }
 .giornoA button { background:none; border:0; box-shadow:none; min-height:0; width:30px; height:30px; padding:0; color:#9fb2e6; font-size:17px; }
 .giornoA button:disabled { opacity:.25; } .giornoA.passato span { color:#FFE0B2; cursor:pointer; }
 .passatoA { margin:8px 0 0; font-size:12.5px; color:#FFE0B2; } .passatoA button { background:none; border:0; box-shadow:none; min-height:0; padding:0; color:#fff; text-decoration:underline; font-size:12.5px; }
-.reteA { position:relative; height:166px; margin:10px 0 0; }
+.reteA { position:relative; height:206px; margin:10px 0 0; }
 .reteA canvas { position:absolute; left:-14px; top:-40px; width:calc(100% + 28px); height:calc(100% + 80px); pointer-events:none; }
-.kc0 { position:absolute; left:4px; width:140px; top:50px; text-align:center; pointer-events:none; }
-.kc0 b { display:block; font-family:var(--tit); font-size:30px; letter-spacing:-.5px; color:#fff; text-shadow:0 0 14px rgba(11,31,77,.95), 0 0 4px rgba(11,31,77,.8); }
-.kc0 small { display:block; font-size:10.5px; letter-spacing:.5px; color:#e8f0ff; text-shadow:0 0 8px #0B1F4D; }
-.kc0 em { display:block; font-style:normal; font-size:11px; color:#FFE0B2; margin-top:3px; text-shadow:0 0 8px #0B1F4D; } .kc0 em.oltre { color:#fff; text-decoration:underline #FFE0B2; }
+.kc0 { position:absolute; left:24px; width:120px; top:66px; text-align:center; pointer-events:none; line-height:1; }
+.kc0 b { display:block; font-family:var(--tit); font-size:36px; letter-spacing:-1px; color:#fff; text-shadow:0 0 14px rgba(11,31,77,.95), 0 0 4px rgba(11,31,77,.8); }
+.kc0 small { display:block; margin-top:5px; font-size:10.5px; letter-spacing:2.5px; text-transform:uppercase; color:#FFE0B2; text-shadow:0 0 8px #0B1F4D; }
+.kc1 { position:absolute; left:0; width:168px; top:178px; text-align:center; font-size:11.5px; color:#9fb3e0; pointer-events:none; } .kc1 em { font-style:normal; color:#FFE0B2; } .kc1 em.oltre { color:#fff; text-decoration:underline #FFE0B2; }
+
 .mn { position:absolute; left:196px; white-space:nowrap; pointer-events:none; }
 .mn small { display:block; font-size:9.5px; letter-spacing:1.3px; text-transform:uppercase; color:var(--c); text-shadow:0 0 10px var(--c); }
 .mn b { font-family:var(--tit); font-size:17px; color:#fff; } .mn b em { font-style:normal; font-size:11px; color:#8d9bc6; font-weight:400; }
@@ -5284,18 +5285,19 @@ function testaNut(d, on, N, T, resta) {
       <div class="giornoA${passato ? " passato" : ""}"><button aria-label="Giorno prima" onclick="cambiaGiorno('C',1)">‹</button><span ${passato ? `role="button" aria-label="Torna a oggi" onclick="cambiaGiorno('C',0)"` : ""}>${nome} · ${dataIt(d)}</span><button aria-label="Giorno dopo" ${passato ? `onclick="cambiaGiorno('C',-1)"` : "disabled"}>›</button></div></div>
     ${passato ? `<div class="passatoA">Stai guardando un giorno passato: <button onclick="cambiaGiorno('C',0)">torna a oggi</button></div>` : ""}
     <div class="reteA" id="reteA" data-p="${T[0] / N.kcal}" data-m="${M.map((m) => T[m[1]] / m[2]).join(",")}"><canvas></canvas>
-      <div class="kc0"><b>${cnt(Math.round(T[0]), mila(T[0]), 0, 1)}</b><small>di ${mila(N.kcal)} kcal</small><em class="${resta < -N.kcal * 0.03 ? "oltre" : ""}">${resta >= 0 ? "ancora " + mila(resta) : mila(-resta) + " oltre"}</em></div>
-      ${M.map((m, i) => `<div class="mn" style="top:${20 + 50 * i}px;--c:${COL_M[m[3]]}"><small>${m[0]}</small><b>${Math.round(T[m[1]])} <em>/ ${m[2]} g</em></b></div>`).join("")}</div>
+      <div class="kc0"><b>${cnt(Math.round(T[0]), mila(T[0]), 0, 1)}</b><small>kcal</small></div>
+      <div class="kc1">di ${mila(N.kcal)} · <em class="${resta < -N.kcal * 0.03 ? "oltre" : ""}">${resta >= 0 ? "ancora " + mila(resta) : mila(-resta) + " oltre"}</em></div>
+      ${M.map((m, i) => `<div class="mn" style="top:${14 + 62 * i}px;--c:${COL_M[m[3]]}"><small>${m[0]}</small><b>${Math.round(T[m[1]])} <em>/ ${m[2]} g</em></b></div>`).join("")}</div>
     <button class="pianoA" onclick="pianoVis=null;apriSub('piano')"><i class="icoA"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></i>
       <span><b>Il tuo piano</b><small>Dieta pasto per pasto${int.length ? " · integratori " + presi + " di " + int.length : ""}</small></span><em>›</em></button>`;
 }
 function reteA(box) {
   const cv = box.querySelector("canvas"); if (!cv) return;
-  const { x, w, h } = prepA(cv), cx = 74, cy = 83, R = 50, A = 64, fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
+  const { x, w, h } = prepA(cv), cx = 84, cy = 92, R = 60, A = 73, fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
   const da = reteP == null ? 0 : reteP, t0 = performance.now(); reteP = fine;
   x.translate(14, 40);                      // la tela sborda di 14 a sinistra e di 40 sopra
-  const MX = Math.min(w - 120, 180), M = [[MX, 40, COL_M.p], [MX, 90, COL_M.c], [MX, 140, COL_M.g]];
-  const H = [[MX - 34, 52], [MX - 28, 92], [MX - 36, 128], [MX - 16, 68], [MX - 15, 114]], L = [];
+  const MX = Math.max(200, w - 28 - 108), M = [[MX, 34, COL_M.p], [MX, 96, COL_M.c], [MX, 158, COL_M.g]];
+  const H = [[MX - 40, 50], [MX - 32, 96], [MX - 42, 142], [MX - 18, 70], [MX - 17, 124]], L = [];
   for (const hh of H) { const a = Math.atan2(hh[1] - cy, hh[0] - cx); L.push([[cx + Math.cos(a) * (A + 3), cy + Math.sin(a) * (A + 3)], hh, "#8EC5FF"]); }
   for (const hh of H) for (const m of M) if (Math.abs(hh[1] - m[1]) < 60) L.push([hh, m, m[2]]);
   box.querySelectorAll(".mn").forEach((e) => (e.style.left = MX + 16 + "px"));
@@ -5314,6 +5316,9 @@ function reteA(box) {
     if (p > 0.004) { x.save(); x.strokeStyle = gr; x.lineWidth = 3; x.lineCap = "round"; x.shadowColor = "#FFE0B2"; x.shadowBlur = 14; x.beginPath(); x.arc(cx, cy, A, a0, a1); x.stroke(); x.restore();
       const ex = cx + Math.cos(a1) * A, ey = cy + Math.sin(a1) * A; x.fillStyle = "#fff"; x.shadowColor = "#FFE0B2"; x.shadowBlur = 12; x.beginPath(); x.arc(ex, ey, 2.6, 0, 7); x.fill(); x.shadowBlur = 0; }
     sferaA(x, cx, cy, R, t, 1, false, 0.35);
+    x.save(); x.beginPath(); x.arc(cx, cy, R * 1.03, 0, 7); x.clip();          // v89: centro più scuro, il numero si legge
+    const sc = x.createRadialGradient(cx, cy, 0, cx, cy, R); sc.addColorStop(0, "rgba(8,20,52,.66)"); sc.addColorStop(0.6, "rgba(8,20,52,.42)"); sc.addColorStop(1, "rgba(8,20,52,.08)");
+    x.fillStyle = sc; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.restore();
     M.forEach(([mx, my, c], i) => {
       const g = x.createRadialGradient(mx, my, 0, mx, my, 22); g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)");
       x.globalAlpha = 0.4 + 0.15 * Math.sin(t / 700 + i); x.fillStyle = g; x.beginPath(); x.arc(mx, my, 22, 0, 7); x.fill(); x.globalAlpha = 1;
