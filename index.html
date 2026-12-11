@@ -803,7 +803,9 @@ body[data-tema=scheda] { background:radial-gradient(90% 60% at 50% 45%, #0B1F4D 
 body.homeA #nav { display:none; }
 body.homeA { padding-bottom:0; }
 .selA { position:relative; min-height:calc(100dvh - 30px); }
-.selTop { display:flex; justify-content:flex-end; align-items:center; gap:10px; padding-top:6px; }
+.selTop { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-top:8px; } .selA .scenaA { margin-top:40px; } .selTop .ciaoA { margin-top:4px; min-width:0; }
+.invioA { display:inline-flex; align-items:center; gap:8px; margin-top:12px; min-height:0; padding:7px 13px; border-radius:30px; font-size:12px; color:#FFE0B2; background:rgba(255,224,178,.08); border:1px solid rgba(255,224,178,.3); box-shadow:none; }
+.invioA svg { width:14px; height:14px; fill:none; stroke:#FFE0B2; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; } .invioA em { font-style:normal; font-size:15px; }
 .coachA { display:inline-flex; align-items:center; gap:6px; position:relative; padding:7px 13px; border-radius:30px; font-size:12px; letter-spacing:1.5px; text-transform:uppercase;
   background:rgba(11,31,77,.5); border:1px solid rgba(142,197,255,.35); color:#cfe0ff; box-shadow:0 0 14px rgba(142,197,255,.15); min-height:0; }
 .coachA svg { width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
@@ -5081,7 +5083,7 @@ function entra(s) {
   fg.addColorStop(0, "rgba(255,255,255,1)"); fg.addColorStop(0.12, `rgba(${c0},.95)`); fg.addColorStop(0.45, `rgba(${c0},.35)`); fg.addColorStop(1, `rgba(${c0},0)`); fx.fillStyle = fg; fx.fillRect(0, 0, 180, 180);
   document.body.appendChild(fl);
   fl.animate([{ transform: "translateZ(0) scale(.3)", opacity: 0 }, { transform: "translateZ(0) scale(1.3)", opacity: 1, offset: 0.25 }, { transform: "translateZ(0) scale(5)", opacity: 0.75, offset: 0.75 }, { transform: "translateZ(0) scale(11)", opacity: 0 }], { duration: VOLO + 120, easing: "cubic-bezier(.45,0,.75,.5)", fill: "forwards" }).onfinish = () => fl.remove();
-  v.querySelectorAll(".selTop, .ciaoA, .aiA, .aiutoA").forEach((e, k) => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${k < 3 ? -16 : 16}px)` }], { duration: 340, delay: 25 * k, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
+  v.querySelectorAll(".selTop, .aiA, .invioA, .aiutoA").forEach((e, k) => e.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${e.classList.contains("aiutoA") ? 16 : -16}px)` }], { duration: 340, delay: 25 * k, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
   const st = $("stelle"); if (st) { st.style.transformOrigin = `${qx}px ${qy}px`; const f = VOLO / (VOLO + ARRIVO);
     st.animate([{ transform: "translateZ(0) scale(1)", opacity: 1 }, { transform: "translateZ(0) scale(1.9)", opacity: 0, offset: f }, { transform: "translateZ(0) scale(.85)", opacity: 0, offset: f + 0.02 }, { transform: "translateZ(0) scale(1)", opacity: 1 }],
       { duration: VOLO + ARRIVO, easing: "ease-in-out" }); }
@@ -5207,10 +5209,10 @@ function fraseA() {
 }
 function vSelettore() {
   const P = prof(), d = oggi(), di = daInviare(), g = new Date(d + "T12:00").toLocaleDateString("it-IT", { weekday: "long", day: "numeric", month: "long" });
-  return `<div class="selA"><div class="selTop"><button class="coachA${di.s || di.g ? " nuovo" : ""}" onclick="vai('esporta')" aria-label="Coach"><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>Coach</button>
+  return `<div class="selA"><div class="selTop"><div class="ciaoA"><small>${esc(g)}</small><h1>Ciao${P.nome ? " " + esc(P.nome) : ""},<br>dove andiamo?</h1></div>
       <i class="avatar" role="button" aria-label="Il mio profilo" onclick="profilo()">${esc((P.nome || "?").trim().charAt(0).toUpperCase())}</i></div>
-    <div class="ciaoA"><small>${esc(g)}</small><h1>Ciao${P.nome ? " " + esc(P.nome) : ""},<br>dove andiamo?</h1></div>
     <div class="aiA"><i></i>${esc(fraseA())}</div>
+    ${di.s || di.g ? `<button class="invioA" onclick="vai('esporta')"><svg viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg>Hai dati da inviare al coach<em>›</em></button>` : ""}
     <div class="scenaA" id="scenaHome"><canvas></canvas></div>
     <div class="aiutoA">Tocca una sezione</div></div>`;
 }
@@ -5324,15 +5326,25 @@ function testaNut(d, on, N, T, resta) {
       ${M.map((m, i) => `<div class="mn" style="top:${14 + 62 * i}px;--c:${COL_M[m[3]]}"><small>${m[0]}</small><b>${Math.round(T[m[1]])} <em>/ ${m[2]} g</em></b></div>`).join("")}</div>
 `;
 }
+// geometria della sfera delle calorie (RETE_V: variante, per le anteprime)
+function geoRete(W) {
+  const v = window.RETE_V || "base";
+  return { base: { h: 206, cx: 84, cy: 92, R: 60, A: 73, my: [34, 96, 158] }, A: { h: 178, cx: 80, cy: 80, R: 55, A: 67, my: [26, 80, 134] },
+    B: { h: 152, cx: 72, cy: 68, R: 48, A: 59, my: [18, 66, 114] }, C: { h: 172, cx: W / 2, cy: 76, R: 60, A: 72, my: null } }[v];
+}
 function reteA(box) {
   const cv = box.querySelector("canvas"); if (!cv) return;
-  const { x, w, h } = prepA(cv), cx = 84, cy = 92, R = 60, A = 73, fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
+  const G = geoRete(box.offsetWidth); box.style.height = G.h + "px";
+  const kc0 = box.querySelector(".kc0"), kc1 = box.querySelector(".kc1");
+  if (kc0) { kc0.style.left = G.cx - 60 + "px"; kc0.style.top = G.cy - 26 + "px"; } if (kc1) { kc1.style.left = G.cx - 84 + "px"; kc1.style.top = G.cy + G.A + 8 + "px"; }
+  box.querySelectorAll(".mn").forEach((e, i) => { e.style.display = G.my ? "" : "none"; if (G.my) e.style.top = G.my[i] - 20 + "px"; });
+  const { x, w, h } = prepA(cv), cx = G.cx, cy = G.cy, R = G.R, A = G.A, fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
   const da = reteP == null ? 0 : reteP, t0 = performance.now(), gg = dC(), batte = !CALMO && reteP != null && reteG === gg && fine > da + 0.001; reteP = fine; reteG = gg;
   // v90: quando si aggiunge un alimento la sfera fa un battito di luce e il numero sale contando
   if (batte) { const k = box.querySelector(".kc0"); if (k) k.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 650, easing: "cubic-bezier(.3,1.4,.5,1)" }); vib(); }
   x.translate(14, 40);                      // la tela sborda di 14 a sinistra e di 40 sopra
-  const MX = Math.max(200, w - 28 - 108), M = [[MX, 34, COL_M.p], [MX, 96, COL_M.c], [MX, 158, COL_M.g]];
-  const H = [[MX - 40, 50], [MX - 32, 96], [MX - 42, 142], [MX - 18, 70], [MX - 17, 124]], L = [];
+  const MX = Math.max(200, w - 28 - 108), my = G.my || [0, 0, 0], M = G.my ? [[MX, my[0], COL_M.p], [MX, my[1], COL_M.c], [MX, my[2], COL_M.g]] : [];
+  const H = G.my ? [[MX - 40, my[0] + 16], [MX - 32, my[1]], [MX - 42, my[2] - 16], [MX - 18, (my[0] + my[1]) / 2 - 4], [MX - 17, (my[1] + my[2]) / 2 + 2]] : [], L = [];
   for (const hh of H) { const a = Math.atan2(hh[1] - cy, hh[0] - cx); L.push([[cx + Math.cos(a) * (A + 3), cy + Math.sin(a) * (A + 3)], hh, "#8EC5FF"]); }
   for (const hh of H) for (const m of M) if (Math.abs(hh[1] - m[1]) < 60) L.push([hh, m, m[2]]);
   box.querySelectorAll(".mn").forEach((e) => (e.style.left = MX + 16 + "px"));
