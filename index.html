@@ -806,6 +806,8 @@ button.scanH svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-wid
 body[data-tema=scheda] { background:radial-gradient(90% 60% at 50% 45%, #0B1F4D 0%, #08173a 55%, #040b1f 100%) fixed; }
 /* home */
 body.homeA #nav { display:none; }
+/* v112: il primo fotogramma, prima che il codice disegni la home, è già il cielo di Arise: niente manubrio in filigrana (era dell'aspetto v21) */
+html { background:#040b1f; } body[data-tema=scheda]::after { display:none; }
 body.homeA { padding-bottom:0; }
 .selA { position:relative; min-height:calc(100dvh - 30px); }
 .selTop { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding-top:8px; } .selA .scenaA { margin-top:40px; } .selTop .ciaoA { margin-top:4px; min-width:0; }
@@ -1378,7 +1380,7 @@ body[data-casa] .sAorb.on svg { stroke:var(--verde); } body[data-casa] .sAorb.on
 .sAnuovo { display:block; width:100%; margin:16px 0 6px; min-height:0; padding:12px; background:none; border:1px dashed rgba(142,197,255,.25); border-radius:18px; color:#8EC5FF; font-size:13px; box-shadow:none; }
 </style>
 </head>
-<body>
+<body class="homeA" data-tema="scheda">      <!-- v112: già al primo fotogramma fondo di Arise e niente barra vuota -->
 <!-- v110: niente schermata di avvio (Daniele: deve partire direttamente Arise nuovo) -->
 <div id="vista"></div>
 
