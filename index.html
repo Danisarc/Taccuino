@@ -1156,6 +1156,82 @@ body[data-casa] .sAcerca input { background:none !important; border:0 !important
 /* v103: le scritte della sagoma si leggono anche sopra la figura (mani su Fianchi e Vita): contorno scuro sotto il testo */
 svg.corpo .et text { paint-order:stroke; stroke:#06102a; stroke-width:4.5px; stroke-linejoin:round; }
 svg.corpo .en { fill:#cfdcff; }
+/* v105: la seduta in Arise */
+.prA .prGiro { position:relative; width:170px; height:170px; margin:6px auto 0; }
+.prA .prGiro svg { width:100%; height:100%; overflow:visible; filter:drop-shadow(0 0 16px rgba(142,197,255,.35)); }
+.prA .prArco { transition:stroke-dasharray .5s cubic-bezier(.2,.8,.2,1); }
+.prNum { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.prNum b { font-family:var(--tit); font-size:44px; color:#fff; line-height:1; text-shadow:0 0 18px rgba(11,31,77,.8); } .prNum small { font-size:10px; letter-spacing:3px; text-transform:uppercase; color:#e6ecff; margin-top:4px; }
+.prEsito { text-align:center; margin:10px 0 18px; font-size:14px; color:#c8d4f6; } .prEsito b { font-weight:700; }
+.prRighe { display:flex; flex-direction:column; gap:6px; }
+.prRiga { display:flex; align-items:center; gap:10px; }
+.prRiga > span { width:92px; flex:none; font-size:14px; color:#fff; font-weight:600; } .prRiga > span small { display:block; font-size:9.5px; color:#7f8db8; font-weight:400; margin-top:1px; }
+.prPunti { flex:1; display:flex; justify-content:space-between; position:relative; }
+.prPunti::before { content:""; position:absolute; left:20px; right:20px; top:50%; height:1px; background:rgba(142,197,255,.22); }
+.prPunti button { position:relative; width:40px; height:40px; min-height:0; padding:0; border:0; background:none; box-shadow:none; display:grid; place-items:center; }
+.prPunti i { width:12px; height:12px; border-radius:50%; border:1.5px solid rgba(142,197,255,.45); background:#0B1F4D; transition:transform .25s, background .25s; }
+.prPunti .su i { background:#8f8fe0; border-color:#a9b4f0; }
+.prPunti .on i { width:20px; height:20px; background:#fff; border-color:#fff; box-shadow:0 0 12px #fff, 0 0 26px rgba(217,180,255,.8); }
+.prNota { font-size:12.5px; color:#a8b5dc; margin:16px 2px 12px; line-height:1.45; }
+.sAlink { display:block; width:100%; min-height:0; margin-top:6px; padding:12px; background:none; border:0; box-shadow:none; color:#8EC5FF; font-size:14px; }
+.sedTopA { display:flex; align-items:center; gap:8px; margin-top:12px; }
+.sedNome { flex:1; min-width:0; } .sedNome b { display:block; font-family:var(--tit); font-size:24px; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sedNome small { font-size:12px; color:#8d9bc6; }
+.pillA { min-height:0; padding:8px 14px; border-radius:999px; background:none; border:1px solid rgba(142,197,255,.35); color:#c8d4f6; font-size:11px; letter-spacing:2px; text-transform:uppercase; box-shadow:none; }
+.pillA.pe { border-color:#FFE0B2; color:#FFE0B2; box-shadow:0 0 14px rgba(255,224,178,.2); }
+.barA { height:3px; border-radius:3px; background:rgba(142,197,255,.12); margin:14px 0 6px; overflow:hidden; }
+.barA i { display:block; height:100%; border-radius:3px; background:linear-gradient(90deg,#8EC5FF,#D9B4FF,#FFE0B2); box-shadow:0 0 10px #8EC5FF; transition:width .5s; }
+.sedNota { font-size:12px; color:#FFE0B2; margin:8px 0 0; }
+.lineaA { position:relative; margin-top:10px; }
+.lineaA::before { content:""; position:absolute; left:29px; top:30px; bottom:30px; width:2px; background:linear-gradient(rgba(142,197,255,.35), rgba(217,180,255,.2)); }
+.lnA { position:relative; display:flex; align-items:center; gap:14px; width:100%; min-height:0; padding:10px 8px; background:none; border:0; box-shadow:none; text-align:left; border-radius:16px; }
+.lnA .fotoA { flex:none; width:44px; height:44px; border-radius:50%; background:#13265a center/cover no-repeat; box-shadow:0 0 0 1.5px rgba(142,197,255,.25); display:grid; place-items:center; font-style:normal; color:#8EC5FF; font-weight:700; opacity:.55; transition:opacity .3s; }
+.lnA span { flex:1; min-width:0; } .lnA span b { display:block; font-size:15px; font-weight:600; color:#c8d4f6; } .lnA span small { font-size:12px; color:#7f8db8; }
+.lnA em { font-style:normal; display:flex; gap:5px; flex:none; color:#8EC5FF; font-weight:700; }
+.lnA em u { width:8px; height:8px; border-radius:50%; border:1.5px solid rgba(142,197,255,.45); text-decoration:none; } .lnA em u.ok { background:#fff; border-color:#fff; box-shadow:0 0 6px #8EC5FF; }
+.lnA.fatto .fotoA { opacity:1; box-shadow:0 0 0 1.5px #8EC5FF, 0 0 14px rgba(142,197,255,.4); } .lnA.fatto span b { color:#fff; }
+.lnA.att .fotoA { opacity:1; box-shadow:0 0 0 2px #FFE0B2, 0 0 20px rgba(255,224,178,.55); } .lnA.att span b { color:#FFE0B2; } .lnA.att span small { color:#e9cfa8; }
+.lnSS { margin:8px 0; padding:2px 0 2px; border:1px solid rgba(217,180,255,.35); border-radius:20px; background:linear-gradient(135deg, rgba(217,180,255,.1), rgba(142,197,255,.04)); }
+.lnSS .ssT { padding:8px 2px 0 64px; }
+.noteA { display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+.noteA textarea { min-height:80px; background:rgba(11,31,77,.5); border:1px solid rgba(142,197,255,.2); border-radius:16px; color:#fff; }
+.esTopA { display:flex; align-items:center; gap:10px; margin-top:8px; }
+.indA { flex:1; min-height:0; padding:6px 0; background:none; border:0; box-shadow:none; text-align:left; font-size:12px; letter-spacing:2px; text-transform:uppercase; color:#c8d4f6; }
+.esTopA #durata { font-size:12px; color:#7f8db8; }
+.fotoEsA { position:relative; margin-top:10px; aspect-ratio:4/3; border-radius:22px; overflow:hidden; background:#06102a; box-shadow:0 0 0 1px rgba(142,197,255,.35), 0 0 30px rgba(142,197,255,.18); }
+.fotoEsA img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transition:opacity .35s; } .fotoEsA img.on { opacity:1; }
+.fotoEsA .fk { position:absolute; right:10px; bottom:10px; display:flex; gap:6px; }
+.fotoEsA .fk button { width:30px; height:30px; min-height:0; padding:0; border-radius:50%; background:rgba(11,31,77,.75); border:1px solid rgba(142,197,255,.45); color:#fff; font-size:12px; box-shadow:none; }
+.fotoEsA .fk button.on { background:#8EC5FF; color:#0B1F4D; border-color:#8EC5FF; box-shadow:0 0 12px #8EC5FF; }
+.esNomeA { font-family:var(--tit); font-size:26px; color:#fff; margin-top:16px; line-height:1.15; }
+.esMetaA { font-size:13px; color:#8d9bc6; margin-top:6px; } .esMetaA b { color:#fff; }
+.esNotaA { display:flex; gap:10px; align-items:flex-start; margin-top:12px; font-size:14px; color:#FFE0B2; line-height:1.4; }
+.esNotaA i { flex:none; width:7px; height:7px; border-radius:50%; background:#FFE0B2; box-shadow:0 0 8px #FFE0B2; margin-top:6px; } .esNotaA.muto { color:#a8b5dc; } .esNotaA.muto i { background:#8EC5FF; box-shadow:0 0 8px #8EC5FF; }
+.esSSA { margin-top:12px; padding:10px 14px; border-radius:16px; border:1px solid rgba(217,180,255,.35); background:rgba(217,180,255,.08); font-size:13px; color:#d8cdf2; } .esSSA b { color:#D9B4FF; }
+.obiA { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; margin-top:8px; font-size:13px; color:#a8b5dc; }
+.obiA span { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#7f8db8; } .obiA b { color:#fff; font-family:var(--tit); }
+.numRigaA { display:grid; gap:10px; margin-top:14px; } .numRigaA.n3 { grid-template-columns:repeat(3,1fr); } .numRigaA.n2 { grid-template-columns:repeat(2,1fr); } .numRigaA.n1 { grid-template-columns:1fr; }
+.numBoxA { border:1px solid rgba(142,197,255,.4); border-radius:22px; padding:8px 4px 6px; text-align:center; background:rgba(11,31,77,.45); box-shadow:inset 0 0 18px rgba(142,197,255,.08); }
+.numBoxA small { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#a8b5dc; }
+.numBoxA > div { display:flex; align-items:center; justify-content:center; }
+.numBoxA button { width:30px; height:40px; min-height:0; padding:0; background:none; border:0; box-shadow:none; color:#c8d4f6; font-size:22px; flex:none; }
+.numBoxA input, .numBoxA b { width:100%; min-width:0; min-height:0; padding:0; border:0; background:none; box-shadow:none; text-align:center; font-family:var(--tit); font-size:28px; font-weight:800; color:#fff; }
+.numBoxA.pe { border-color:rgba(255,224,178,.55); } .numBoxA.pe b, .numBoxA.pe small { color:#FFE0B2; }
+.altraA { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:10px 2px 14px; font-size:12.5px; color:#8d9bc6; } .altraA b { color:#fff; }
+.altraA button { min-height:0; padding:0; background:none; border:0; box-shadow:none; color:#8EC5FF; font-size:12.5px; white-space:nowrap; }
+.serieA { display:flex; flex-direction:column; gap:6px; margin-top:8px; }
+.serieA button { display:flex; align-items:center; gap:12px; width:100%; min-height:0; padding:9px 12px; border-radius:16px; background:rgba(11,31,77,.4); border:1px solid rgba(142,197,255,.12); box-shadow:none; text-align:left; color:#a8b5dc; font-size:13.5px; }
+.serieA i { width:26px; height:26px; flex:none; border-radius:50%; display:grid; place-items:center; font-style:normal; font-size:12px; border:1.5px solid rgba(142,197,255,.4); color:#8EC5FF; }
+.serieA .ok i { background:#8EC5FF; color:#0B1F4D; border-color:#8EC5FF; box-shadow:0 0 10px rgba(142,197,255,.6); } .serieA .ok b { color:#fff; }
+.serieA .ora { border-color:rgba(255,224,178,.5); color:#FFE0B2; } .serieA .ora i { border-color:#FFE0B2; color:#FFE0B2; }
+.esLinkA { display:flex; justify-content:space-between; gap:10px; margin-top:16px; } .esLinkA button { min-height:0; padding:8px 0; background:none; border:0; box-shadow:none; color:#8EC5FF; font-size:13px; }
+#rec { gap:10px; } #rec .recA { width:34px; height:34px; flex:none; display:none; }
+body[data-tema=scheda] #rec { justify-content:flex-start; border-radius:999px; background:rgba(11,31,77,.9); border-color:rgba(142,197,255,.4); color:#c8d4f6; padding:6px 8px 6px 8px; }
+body[data-tema=scheda] #rec .recA { display:block; } body[data-tema=scheda] #rec > span:last-child { margin-left:auto; }
+.recA circle { fill:none; stroke-width:3.5; } .recA circle:first-child { stroke:rgba(142,197,255,.18); } .recA circle + circle { stroke:#8EC5FF; stroke-linecap:round; transition:stroke-dashoffset .25s linear; }
+body[data-tema=scheda] #rec.fine { border-color:#FFE0B2; color:#FFE0B2; } #rec.fine .recA circle + circle { stroke:#FFE0B2; }
+body[data-tema=scheda] #pan .dentro { max-width:290px; background:none; border:0; box-shadow:none; padding:0; -webkit-backdrop-filter:none; backdrop-filter:none; }
+body[data-tema=scheda] #rec b { font-size:20px; } body[data-tema=scheda] #rec .pic { min-height:0; padding:6px 10px; } body[data-tema=scheda] #rec .ico { width:32px; height:32px; min-height:0; }
 /* v102: Scheda a sistema solare */
 .schA { padding-top:4px; }
 .settA { display:flex; justify-content:space-between; margin:14px 4px 0; }
@@ -1213,7 +1289,7 @@ body[data-casa] .sAorb.on svg { stroke:var(--verde); } body[data-casa] .sAorb.on
 <div id="vista"></div>
 
 <div id="pan"><div class="dentro">
-  <div id="rec"><span class="muto" style="color:inherit">Recupero <b id="tempo">0:00</b></span>
+  <div id="rec"><svg class="recA" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15"/><circle id="recG" cx="18" cy="18" r="15" stroke-dasharray="94.25" stroke-dashoffset="0" transform="rotate(-90 18 18)"/></svg><span class="muto" style="color:inherit">Recupero <b id="tempo">0:00</b></span>
     <span class="riga"><button class="pic" onclick="timerPiu(30)">+30"</button><button class="ico" onclick="timerStop()">✕</button></span></div>
 </div></div>
 
@@ -3163,6 +3239,7 @@ function inizia(k) {
   PR = { k, v: [null, null, null, null, null] }; disPronto();
 }
 function disPronto(tieniPos) {
+  if (sezA === "all") return disProntoA(tieniPos);      // v105: Arise
   let h = `<div class="riga tra"><div class="nome" style="font-size:21px">Come stai oggi?</div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
     <p class="muto">Cinque tocchi, da 1 a 5. La seduta si adatta a come stai.</p>`;
   VOCI.forEach((x, i) => {
@@ -3251,6 +3328,7 @@ function chiudiEs() { esAperto = null; disegna(); window.scrollTo(0, 0); }
 const lunga = (e, r) => (r.kg != null && r.kg !== 0 ? it(r.kg) + " kg × " : "") + it(r.rip) + (e.u ? unita(e) : r.kg ? "" : " rip");
 function vSeduta() {
   const c = S.corso;
+  if (sezA === "all") return esAperto != null && c.es[esAperto] ? vEsercizioA(esAperto) : vSedutaA();      // v105: Arise
   if (esAperto != null && c.es[esAperto]) return vEsercizio(esAperto);
   esAperto = null;
   let fatte = 0, tot = 0; c.es.forEach((e) => { tot += e.sets.length; fatte += e.sets.filter((r) => r.ok).length; });
@@ -3316,6 +3394,95 @@ function adesso(e, r, s) {
     <div class="ctl ${e.nokg ? "uno" : ""}">${e.nokg ? "" : st("kg", r.kg, "kg")}${st("rip", r.rip, u === "rip" ? "ripetizioni" : u === "sec" ? "secondi" : "minuti")}</div><div class="ult">`;
   if (!e.norir) { h += `<div><div class="lbl">Quante ne avevi ancora? (RIR ${rirSeduta(e)})</div><div class="rir">`; for (let n = 0; n <= 4; n++) h += `<button class="${r.rir === n ? "on" : ""}" onclick="rir(${n})">${n}${n === 4 ? "+" : ""}</button>`; h += `</div></div>`; }
   return h + `<button class="pri" onclick="fatto()">${r.ok ? "Salva modifica" : "Fatto ✓"}</button></div></div>`;
+}
+/* ============ v105: LA SEDUTA IN ARISE (anteprime/2026-12-10 allenamento - anteprima 2.png, schermate 2-4) ============
+   Stesse regole e stesse funzioni di prima (livello, avvia, obiettivo, prepara, fatto, avanza, comePrima, timer): cambia solo l'aspetto. */
+const COL_PR = { verde: "#8EC5FF", giallo: "#FFE0B2", arancione: "#FFC48A", rosso: "#FF8A8A" };
+const BREVE_PR = { verde: "seduta piena", giallo: "una serie in meno sugli isolamenti", arancione: "carichi −10%, meno serie, RIR 3", rosso: "seduta minima o riposo" };
+function disProntoA(tieniPos) {
+  const tutte = PR.v.every((x) => x), tot = PR.v.reduce((a, b) => a + (b || 0), 0), L = tutte ? livello(tot) : null, C = 2 * Math.PI * 62, col = L ? COL_PR[L.col] : "#8EC5FF";
+  let h = `<div class="sA prA"><div class="sAtesta"><div><small>Allenamento</small><b>Come stai oggi?</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
+    <div class="prGiro" style="--pc:${col}"><svg viewBox="0 0 150 150"><defs><linearGradient id="prG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8EC5FF"/><stop offset=".6" stop-color="#D9B4FF"/><stop offset="1" stop-color="${L ? col : "#FFE0B2"}"/></linearGradient>
+      <radialGradient id="prS" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#d9e6ff"/><stop offset=".45" stop-color="#8f9fe0"/><stop offset="1" stop-color="#2a3a86"/></radialGradient></defs>
+      <circle cx="75" cy="75" r="62" fill="none" stroke="rgba(142,197,255,.14)" stroke-width="5"/>
+      <circle cx="75" cy="75" r="62" fill="none" stroke="url(#prG)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(C * tot / 25).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 75 75)" class="prArco"/>
+      <circle cx="75" cy="75" r="48" fill="url(#prS)" opacity=".85"/></svg>
+      <div class="prNum"><b>${tot || "–"}</b><small>di 25</small></div></div>
+    <div class="prEsito">${L ? `<b style="color:${col}">${L.nome}</b> · ${BREVE_PR[L.col]}` : "Tocca un punto su ogni riga, da 1 a 5"}</div>
+    <div class="prRighe">`;
+  const corto = ["Sonno", "Energia", "Dolori", "Stress", "Voglia"];
+  VOCI.forEach((x, i) => {
+    h += `<div class="prRiga"><span>${corto[i]}<small>1 ${x[1]} · 5 ${x[2]}</small></span><div class="prPunti">`;
+    for (let n = 1; n <= 5; n++) h += `<button class="${PR.v[i] === n ? "on" : PR.v[i] > n ? "su" : ""}" aria-label="${corto[i]} ${n}" onclick="PR.v[${i}]=${n};vib();disPronto(true)"><i></i></button>`;
+    h += `</div></div>`;
+  });
+  h += `</div>`;
+  if (L) h += `<p class="prNota">${L.testo} Verifica con la prima serie: se va meglio del previsto, torna ai carichi pieni.</p>
+      <button class="pri grandeA" onclick="avvia(PR.k,PR.v)">${L.col === "verde" ? "Inizia" : "Inizia la seduta adattata"}</button>` +
+      (L.col !== "verde" ? `<button class="sAlink" onclick="avvia(PR.k,PR.v,true)">Ignora e fai la seduta piena</button>` : "");
+  h += `<button class="sAlink" onclick="avvia(PR.k)">Salta la domanda</button></div>`;
+  const y = tieniPos ? $("foglio").scrollTop : 0; apri(h, true); $("foglio").scrollTop = y;
+  if (tieniPos && tutte) $("foglio").scrollTop = $("foglio").scrollHeight;
+}
+function vSedutaA() {
+  const c = S.corso; let fatte = 0, tot = 0; c.es.forEach((e) => { tot += e.sets.length; fatte += e.sets.filter((r) => r.ok).length; });
+  const riga = (e, i) => {
+    const ok = e.sets.filter((r) => r.ok).length, tutto = e.sets.length && ok === e.sets.length, att = !tutto && c.cur && c.cur.e === i;
+    return `<button class="lnA${tutto ? " fatto" : ""}${att ? " att" : ""}" onclick="apriEs(${i})"><i class="fotoA" ${FOTO[e.id] ? `style="background-image:url(${FOTO[e.id][0]})"` : ""}>${FOTO[e.id] ? "" : i + 1}</i>
+      <span><b>${esc(e.nome)}</b><small>${e.sets.length} × ${esc(e.rip)}${unita(e)}${att ? " · adesso" : ""}</small></span>
+      <em>${tutto ? "✓" : e.sets.map((r) => `<u class="${r.ok ? "ok" : ""}"></u>`).join("")}</em></button>`;
+  };
+  let lista = "";
+  for (let i = 0; i < c.es.length; i++) {
+    const e = c.es[i], n = c.es[i + 1];
+    if (e.ss && n && e.ss === n.id) { lista += `<div class="lnSS"><div class="ssT"><b>Superserie</b> · alternali, poi 60" di pausa</div>${riga(e, i)}${riga(n, i + 1)}</div>`; i++; }
+    else lista += riga(e, i);
+  }
+  const pr = c.pronto ? ` · <span style="color:${COL_PR[c.pronto.col]}">${c.pronto.tot}/25${c.adatta ? " adattata" : ""}</span>` : "";
+  return `<div class="nutA sedA"><div class="sedTopA"><div class="sedNome"><b>${esc(c.corto || c.nome)}</b><small><span id="durata"></span> · ${fatte} di ${tot} serie${pr}</small></div>
+      <button class="pillA" onclick="indietro()">Annulla</button><button class="pillA pe" onclick="fine()">Fine</button></div>
+    <div class="barA"><i style="width:${tot ? Math.round((fatte / tot) * 100) : 0}%"></i></div>
+    ${c.dopo ? `<p class="sedNota">Seduta di ${nomeGiorno(c.data)} ${dataIt(c.data)}, segnata dopo.</p>` : ""}
+    <div class="lineaA">${lista}</div>
+    ${tot && fatte === tot ? `<button class="pri grandeA" onclick="fine()">Fine seduta</button>` : ""}
+    <button class="nuovoA" onclick="aggiungi()">+ Aggiungi esercizio</button>
+    <div class="etiA" style="margin-top:22px">Giorno e note</div>
+    <div class="noteA"><input type="date" class="dataA" value="${c.data}" onchange="if(this.value){S.corso.data=this.value;salva();tieni(disegna)}">
+      <textarea onchange="S.corso.note=this.value;salva()" placeholder="Com'è andata, fastidi, energia...">${esc(c.note)}</textarea></div></div>`;
+}
+let fotoEsK = 0;
+function fotoEsA(k) { fotoEsK = k; const f = $("fotoEsA"); if (!f) return; f.querySelectorAll("img").forEach((im, j) => im.classList.toggle("on", j === k)); f.querySelectorAll(".fk button").forEach((b, j) => b.classList.toggle("on", j === k)); }
+function pmRir(d) { const e = cE(), r = cS(); if (!r) return; let v = r.rir != null ? r.rir : parseInt(String(rirSeduta(e)).split("-").pop(), 10); v = Math.max(0, Math.min(4, v + d)); r.rir = v; vib(); salva(); tieni(disegna); }
+function vEsercizioA(i) {
+  const c = S.corso, e = c.es[i], u = ultima(e.id, c.sid), I = INFO[e.id], comp = e.ss ? c.es.find((x) => x.id === e.ss) : null;
+  const tutto = e.sets.length && e.sets.every((r) => r.ok), qui = c.cur && c.cur.e === i, s = qui ? c.cur.s : -1, r = qui ? e.sets[s] : null, F = FOTO[e.id] || [];
+  const un = e.u === "sec" ? "sec" : e.u === "min" ? "min" : "rip", rec = REC[e.t];
+  let h = `<div class="nutA esPA"><div class="esTopA"><button class="indA" onclick="chiudiEs()">‹ Esercizio ${i + 1} di ${c.es.length}</button><span id="durata"></span><button class="ico" aria-label="Opzioni" onclick="menuEs(${i})">⋯</button></div>`;
+  if (F.length) h += `<div class="fotoEsA" id="fotoEsA">${F.map((f, j) => `<img src="${f}" alt="" class="${j === Math.min(fotoEsK, F.length - 1) ? "on" : ""}" onclick="infoEs('${esc(e.id)}')">`).join("")}
+    ${F.length > 1 ? `<div class="fk">${F.map((_, j) => `<button class="${j === fotoEsK ? "on" : ""}" onclick="fotoEsA(${j})">${j + 1}</button>`).join("")}</div>` : ""}</div>`;
+  h += `<div class="esNomeA">${esc(e.nome)}${daSalire(e, u) ? '<span class="badge">↑ sali di carico</span>' : ""}</div>
+    <div class="esMetaA"><b>${e.sets.length}</b> serie · <b>${esc(e.rip)}${unita(e)}</b> ${un}${e.norir ? "" : ` · RIR <b>${rirSeduta(e)}</b>`}${rec ? ` · recupero <b>${rec >= 60 && rec % 60 === 0 ? rec / 60 + "'" : rec + '"'}</b>` : ""}</div>
+    ${e.nota ? `<div class="esNotaA"><i></i>${esc(e.nota)}</div>` : I ? `<div class="esNotaA muto"><i></i>${esc(I.m)}</div>` : ""}
+    ${comp ? `<div class="esSSA"><b>Superserie</b> con ${esc(comp.nome)}: una serie di questo, subito una dell'altro, poi 60" di pausa. L'app passa da sola dall'uno all'altro.</div>` : ""}`;
+  if (r) {
+    const o = r.ok ? null : obiettivo(e, s), iw = c.es.findIndex((x) => !x.nokg && x.t === "m"), uv = u ? u.serie[Math.min(s, u.serie.length - 1)] : null;
+    const box = (k, v, lab, cl) => `<div class="numBoxA ${cl || ""}"><small>${lab}</small><div><button aria-label="meno" onclick="${k === "rir" ? "pmRir(-1)" : `passo('${k}',-1)`}">−</button>${k === "rir" ? `<b>${v == null ? "–" : v + (v === 4 ? "+" : "")}</b>` : `<input inputmode="decimal" value="${esc(it(v))}" placeholder="–" onfocus="this.select()" onchange="scrivi('${k}',this.value)">`}<button aria-label="più" onclick="${k === "rir" ? "pmRir(1)" : `passo('${k}',1)`}">+</button></div></div>`;
+    h += `<div class="etiA" style="margin-top:18px">Serie ${s + 1} di ${e.sets.length}${r.ok ? " · modifica" : ""}</div>`;
+    if (o) h += `<div class="obiA"><span>Obiettivo</span><b>${esc(unaSerie(e, o))}</b><small>${o.perche}</small></div>`;
+    else if (!r.ok) h += `<div class="obiA"><span>Prima volta</span><small>cerca ${e.nokg ? "il ritmo" : "il carico"} che ti lascia ${e.norir ? "margine" : rirSeduta(e) + " ripetizioni nel serbatoio"}</small></div>`;
+    if (!r.ok && c.cur.e === iw && s === 0 && r.kg) h += `<div class="obiA"><span>Riscaldamento</span><small>${it(arrot(r.kg * 0.5, e.p))} kg × 8, poi ${it(arrot(r.kg * 0.75, e.p))} kg × 4</small></div>`;
+    const n = (e.nokg ? 0 : 1) + 1 + (e.norir ? 0 : 1);
+    h += `<div class="numRigaA n${n}">${e.nokg ? "" : box("kg", r.kg, "kg")}${box("rip", r.rip, un === "rip" ? "rip" : un)}${e.norir ? "" : box("rir", r.rir, "RIR", "pe")}</div>
+      <div class="altraA"><span>${uv ? `L'altra volta: <b>${esc(unaSerie(e, uv))}</b>${uv.rir != null && !e.norir ? " · RIR " + uv.rir : ""}` : "È la prima volta"}</span>${o && !r.ok ? `<button onclick="comePrima()">Come l'altra volta</button>` : ""}</div>
+      <button class="pri grandeA" onclick="fatto()">${r.ok ? "Salva modifica" : "Fatto ✓"}</button>`;
+  }
+  h += `<div class="etiA" style="margin-top:20px">Le serie</div><div class="serieA">${e.sets.map((x, j) => {
+      const o = x.ok ? null : obiettivo(e, j);
+      return `<button class="${x.ok ? "ok" : ""}${j === s ? " ora" : ""}" onclick="scegli(${i},${j})"><i>${x.ok ? "✓" : j + 1}</i><span>${x.ok ? `<b>${esc(lunga(e, x))}</b>${x.rir != null && !e.norir ? " · RIR " + x.rir + (x.rir === 4 ? "+" : "") : ""}` : j === s ? "adesso" : o ? "obiettivo " + esc(lunga(e, o)) : "da fare"}</span></button>`; }).join("")}</div>
+    <button class="nuovoA" onclick="piuSerie(${i})">+ Aggiungi una serie</button>`;
+  if (tutto) { const nx = primaAperta(i + 1); h += nx ? `<button class="pri grandeA" onclick="apriEs(${nx.e})">Prossimo: ${esc(c.es[nx.e].nome)} ›</button>` : `<button class="pri grandeA" onclick="fine()">Fine seduta</button>`; }
+  h += `<div class="esLinkA"><button onclick="infoEs('${esc(e.id)}')">Come si fa, passo per passo</button><button onclick="chiudiEs()">‹ Tutti gli esercizi</button></div></div>`;
+  return h;
 }
 // un tocco per rimettere kg e ripetizioni della stessa serie dell'ultima volta
 function comePrima() {
@@ -3464,13 +3631,14 @@ function riapri(id) {
 
 /* ============ TIMER DI RECUPERO ============ */
 let tFine = 0, tInt = null, suonato = false;
-function timerVia(sec) { tFine = Date.now() + sec * 1000; suonato = false; $("rec").style.display = "flex"; $("pan").style.display = "block"; clearInterval(tInt); tInt = setInterval(tic, 250); tic(); }
-function timerPiu(sec) { tFine = Math.max(tFine, Date.now()) + sec * 1000; suonato = false; tic(); }
+let tTot = 1;
+function timerVia(sec) { tTot = sec * 1000; tFine = Date.now() + sec * 1000; suonato = false; $("rec").style.display = "flex"; $("pan").style.display = "block"; clearInterval(tInt); tInt = setInterval(tic, 250); tic(); }
+function timerPiu(sec) { tTot += sec * 1000; tFine = Math.max(tFine, Date.now()) + sec * 1000; suonato = false; tic(); }
 function timerStop() { clearInterval(tInt); tInt = null; $("rec").style.display = "none"; $("pan").style.display = "none"; }
 function tic() {
   const r = Math.ceil((tFine - Date.now()) / 1000), a = Math.abs(r);
   $("tempo").textContent = (r < 0 ? "+" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0");
-  $("rec").classList.toggle("fine", r <= 0);
+  $("rec").classList.toggle("fine", r <= 0); { const g = $("recG"); if (g) g.style.strokeDashoffset = (94.25 * (1 - Math.max(0, Math.min(1, (tFine - Date.now()) / tTot)))).toFixed(1); }
   if (r <= 0 && !suonato) { suonato = true; if (navigator.vibrate) navigator.vibrate([300, 150, 300]); bip(); }
   if (r < -300) timerStop();
 }
