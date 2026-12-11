@@ -866,7 +866,7 @@ body.homeA { padding-bottom:0; }
 .gocciaA span { font-size:9.5px; color:#8EC5FF; letter-spacing:.5px; margin-top:2px; white-space:nowrap; }
 .scanA svg { width:21px; height:21px; fill:none; stroke:#8EC5FF; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; }
 /* ============ v79: Nutrizione · Oggi (sfera delle calorie, macro a rete, pasti a blocchi) ============ */
-.nutTop { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 0; }
+.nutTop { position:relative; z-index:2; display:flex; align-items:center; justify-content:space-between; gap:10px; margin:12px 0 0; }
 .onoffA { display:flex; gap:18px; }
 .onoffA button { background:none; border:0; box-shadow:none; min-height:0; padding:0 0 6px; border-radius:0; position:relative; color:#7f8db8; font-size:11px; letter-spacing:2px; text-transform:uppercase; font-weight:600; }
 .onoffA button.on { color:#fff; } .onoffA button.on::after { content:""; position:absolute; left:0; right:0; bottom:0; height:2px; border-radius:2px; background:#FFE0B2; box-shadow:0 0 10px #FFE0B2; }
@@ -890,12 +890,14 @@ body.homeA { padding-bottom:0; }
 .calA .calG button.sel.dato::after { background:#0B1F4D; }
 .calA .calN { display:flex; align-items:center; gap:7px; justify-content:center; font-size:11.5px; color:#8d9bc6; margin:14px 0 6px; } .calA .calN i { width:5px; height:5px; border-radius:50%; background:#FFE0B2; }
 .passatoA { margin:8px 0 0; font-size:12.5px; color:#FFE0B2; } .passatoA button { background:none; border:0; box-shadow:none; min-height:0; padding:0; color:#fff; text-decoration:underline; font-size:12.5px; }
-.reteA { position:relative; height:206px; margin:10px 0 0; }
-.reteA canvas { position:absolute; left:-14px; top:-40px; width:calc(100% + 28px); height:calc(100% + 80px); pointer-events:none; }
-.kc0 { position:absolute; left:24px; width:120px; top:66px; text-align:center; pointer-events:none; line-height:1; }
-.kc0 b { display:block; font-family:var(--tit); font-size:36px; letter-spacing:-1px; color:#fff; text-shadow:0 0 14px rgba(11,31,77,.95), 0 0 4px rgba(11,31,77,.8); }
+.reteA { position:relative; height:160px; margin:12px 0 4px; }
+.reteA canvas { position:absolute; left:-40px; top:-100px; width:calc(100% + 80px); height:calc(100% + 200px); pointer-events:none; }
+.reteTap { position:absolute; left:0; top:0; width:120px; height:120px; min-height:0; padding:0; border-radius:50%; background:none; border:0; box-shadow:none; z-index:2; }
+.reteA .mn { opacity:0; }
+.kc0 { position:absolute; left:0; top:0; width:120px; text-align:center; pointer-events:none; line-height:1; z-index:1; }
+.kc0 b { display:block; font-family:var(--tit); font-size:32px; letter-spacing:-1px; color:#fff; text-shadow:0 0 14px rgba(11,31,77,.95), 0 0 4px rgba(11,31,77,.8); }
 .kc0 small { display:block; margin-top:5px; font-size:10.5px; letter-spacing:2.5px; text-transform:uppercase; color:#FFE0B2; text-shadow:0 0 8px #0B1F4D; }
-.kc1 { position:absolute; left:0; width:168px; top:178px; text-align:center; font-size:11.5px; color:#9fb3e0; pointer-events:none; } .kc1 em { font-style:normal; color:#FFE0B2; } .kc1 em.oltre { color:#fff; text-decoration:underline #FFE0B2; }
+.kc1 { position:absolute; left:0; top:0; width:180px; text-align:center; font-size:11.5px; color:#9fb3e0; pointer-events:none; } .kc1 em { font-style:normal; color:#FFE0B2; } .kc1 em.oltre { color:#fff; text-decoration:underline #FFE0B2; }
 
 .mn { position:absolute; left:196px; white-space:nowrap; pointer-events:none; }
 .mn small { display:block; font-size:9.5px; letter-spacing:1.3px; text-transform:uppercase; color:var(--c); text-shadow:0 0 10px var(--c); }
@@ -5322,41 +5324,48 @@ function testaNut(d, on, N, T, resta) {
     ${passato ? `<div class="passatoA">Stai guardando un giorno passato: <button onclick="cambiaGiorno('C',0)">torna a oggi</button></div>` : ""}
     <div class="reteA" id="reteA" data-p="${T[0] / N.kcal}" data-m="${M.map((m) => T[m[1]] / m[2]).join(",")}"><canvas></canvas>
       <div class="kc0"><b>${cnt(Math.round(T[0]), mila(T[0]), 0, 1)}</b><small>kcal</small></div>
+      <button class="reteTap" aria-label="Mostra o nascondi proteine, carboidrati e grassi" onclick="giraRete()"></button>
       <div class="kc1">di ${mila(N.kcal)} · <em class="${resta < -N.kcal * 0.03 ? "oltre" : ""}">${resta >= 0 ? "ancora " + mila(resta) : mila(-resta) + " oltre"}</em></div>
       ${M.map((m, i) => `<div class="mn" style="top:${14 + 62 * i}px;--c:${COL_M[m[3]]}"><small>${m[0]}</small><b>${Math.round(T[m[1]])} <em>/ ${m[2]} g</em></b></div>`).join("")}</div>
 `;
 }
-// geometria della sfera delle calorie (RETE_V: variante, per le anteprime)
-function geoRete(W) {
-  const v = window.RETE_V || "base";
-  return { base: { h: 206, cx: 84, cy: 92, R: 60, A: 73, my: [34, 96, 158] }, A: { h: 178, cx: 80, cy: 80, R: 55, A: 67, my: [26, 80, 134] },
-    B: { h: 152, cx: 72, cy: 68, R: 48, A: 59, my: [18, 66, 114] }, C: { h: 172, cx: W / 2, cy: 76, R: 60, A: 72, my: null } }[v];
-}
+// v93 (scelta di Daniele, variante C di anteprime/sfera-calorie-1.png): si vede solo la sfera con le calorie, al centro; toccandola
+// scivola a sinistra e si aprono i fili verso proteine, carboidrati e grassi; ritoccandola si richiude. Stato in reteApri (resta finché
+// l'app è aperta), passaggio animato in reteK. La tela sborda di OX ai lati e di OY sopra e sotto, così l'alone non viene tagliato.
+let reteApri = false, reteK = 0, reteDa = 0, reteT0 = 0;
+const RETE_H = 160, RETE_OX = 40, RETE_OY = 100;
+function giraRete() { reteDa = reteK; reteApri = !reteApri; reteT0 = performance.now(); vib(); if (!giroA) giroA = requestAnimationFrame(passoA); }
 function reteA(box) {
   const cv = box.querySelector("canvas"); if (!cv) return;
-  const G = geoRete(box.offsetWidth); box.style.height = G.h + "px";
-  const kc0 = box.querySelector(".kc0"), kc1 = box.querySelector(".kc1");
-  if (kc0) { kc0.style.left = G.cx - 60 + "px"; kc0.style.top = G.cy - 26 + "px"; } if (kc1) { kc1.style.left = G.cx - 84 + "px"; kc1.style.top = G.cy + G.A + 8 + "px"; }
-  box.querySelectorAll(".mn").forEach((e, i) => { e.style.display = G.my ? "" : "none"; if (G.my) e.style.top = G.my[i] - 20 + "px"; });
-  const { x, w, h } = prepA(cv), cx = G.cx, cy = G.cy, R = G.R, A = G.A, fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
+  const BW = box.offsetWidth, kc0 = box.querySelector(".kc0"), kc1 = box.querySelector(".kc1"), tap = box.querySelector(".reteTap"), MN = [...box.querySelectorAll(".mn")];
+  const { x, w, h } = prepA(cv), fine = Math.min(1, +box.dataset.p || 0), q = box.dataset.m.split(",").map((n) => Math.min(1, +n || 0));
   const da = reteP == null ? 0 : reteP, t0 = performance.now(), gg = dC(), batte = !CALMO && reteP != null && reteG === gg && fine > da + 0.001; reteP = fine; reteG = gg;
   // v90: quando si aggiunge un alimento la sfera fa un battito di luce e il numero sale contando
-  if (batte) { const k = box.querySelector(".kc0"); if (k) k.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 650, easing: "cubic-bezier(.3,1.4,.5,1)" }); vib(); }
-  x.translate(14, 40);                      // la tela sborda di 14 a sinistra e di 40 sopra
-  const MX = Math.max(200, w - 28 - 108), my = G.my || [0, 0, 0], M = G.my ? [[MX, my[0], COL_M.p], [MX, my[1], COL_M.c], [MX, my[2], COL_M.g]] : [];
-  const H = G.my ? [[MX - 40, my[0] + 16], [MX - 32, my[1]], [MX - 42, my[2] - 16], [MX - 18, (my[0] + my[1]) / 2 - 4], [MX - 17, (my[1] + my[2]) / 2 + 2]] : [], L = [];
-  for (const hh of H) { const a = Math.atan2(hh[1] - cy, hh[0] - cx); L.push([[cx + Math.cos(a) * (A + 3), cy + Math.sin(a) * (A + 3)], hh, "#8EC5FF"]); }
-  for (const hh of H) for (const m of M) if (Math.abs(hh[1] - m[1]) < 60) L.push([hh, m, m[2]]);
-  box.querySelectorAll(".mn").forEach((e) => (e.style.left = MX + 16 + "px"));
+  if (batte) { if (kc0) kc0.firstElementChild.animate([{ transform: "scale(1)" }, { transform: "scale(1.14)", offset: 0.3 }, { transform: "scale(1)" }], { duration: 650, easing: "cubic-bezier(.3,1.4,.5,1)" }); vib(); }
+  x.translate(RETE_OX, RETE_OY);
+  const C = { cx: BW / 2, cy: 68, R: 48, A: 59 }, O = { cx: 70, cy: 68, R: 46, A: 57 };          // chiusa (al centro) e aperta (a sinistra)
+  const MX = Math.max(196, BW - 108), my = [18, 68, 118], M = [[MX, my[0], COL_M.p], [MX, my[1], COL_M.c], [MX, my[2], COL_M.g]];
+  const H = [[MX - 40, my[0] + 16], [MX - 32, my[1]], [MX - 42, my[2] - 16], [MX - 18, (my[0] + my[1]) / 2 - 4], [MX - 17, (my[1] + my[2]) / 2 + 2]];
+  const L2 = []; for (const hh of H) for (const m of M) if (Math.abs(hh[1] - m[1]) < 60) L2.push([hh, m, m[2]]);
+  MN.forEach((e, i) => { e.style.left = MX + 16 + "px"; e.style.top = my[i] - 20 + "px"; });
+  const ease = (e) => (e < 0.5 ? 4 * e * e * e : 1 - (-2 * e + 2) ** 3 / 2); let kPrima = -1;
   animaV(cv, (t) => { if (!cv.isConnected) return false;
-    const e = CALMO ? 1 : Math.min(1, (performance.now() - t0) / 900), k = 1 - (1 - e) ** 3, p = da + (fine - da) * k;
-    x.clearRect(-14, -40, w, h);
-    L.forEach(([a, b, c], i) => {
-      x.strokeStyle = c; x.globalAlpha = 0.2; x.lineWidth = 0.8; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
-      const f = (t / 1400 + i * 0.37) % 1.6; if (f <= 1) { const px = a[0] + (b[0] - a[0]) * f, py = a[1] + (b[1] - a[1]) * f;
-        x.globalAlpha = Math.sin(f * Math.PI); x.fillStyle = c; x.shadowColor = c; x.shadowBlur = 8; x.beginPath(); x.arc(px, py, 1.6, 0, 7); x.fill(); x.shadowBlur = 0; } });
-    x.globalAlpha = 1;
-    for (const hh of H) { x.fillStyle = "rgba(207,224,255,.6)"; x.beginPath(); x.arc(hh[0], hh[1], 1.9, 0, 7); x.fill(); }
+    reteK = CALMO ? +reteApri : reteDa + ((reteApri ? 1 : 0) - reteDa) * ease(Math.min(1, (performance.now() - reteT0) / 560));
+    const k = reteK, cx = C.cx + (O.cx - C.cx) * k, cy = C.cy, R = C.R + (O.R - C.R) * k, A = C.A + (O.A - C.A) * k;
+    if (k !== kPrima) { kPrima = k;                                    // le scritte seguono la sfera (solo mentre si muove)
+      if (kc0) kc0.style.transform = `translate(${cx - 60}px,${cy - 25}px)`; if (kc1) kc1.style.transform = `translate(${cx - 90}px,${cy + A + 8}px)`;
+      if (tap) tap.style.transform = `translate(${cx - A}px,${cy - A}px)`; if (tap) tap.style.width = tap.style.height = 2 * A + "px";
+      MN.forEach((e, i) => { const d = Math.max(0, Math.min(1, (k - 0.35 - i * 0.08) / 0.5)); e.style.opacity = d; e.style.transform = `translateX(${(1 - d) * 14}px)`; });
+      box.classList.toggle("aperta", reteApri); }
+    const e = CALMO ? 1 : Math.min(1, (performance.now() - t0) / 900), kk = 1 - (1 - e) ** 3, p = da + (fine - da) * kk;
+    x.clearRect(-RETE_OX, -RETE_OY, w, h);
+    if (k > 0.01) {                                                     // i fili verso i macro
+      const L = H.map((hh) => { const a = Math.atan2(hh[1] - cy, hh[0] - cx); return [[cx + Math.cos(a) * (A + 3), cy + Math.sin(a) * (A + 3)], hh, "#8EC5FF"]; }).concat(L2);
+      L.forEach(([a, b0, c], i) => { const g = Math.max(0, Math.min(1, k * 1.6 - (i < H.length ? 0 : 0.4))), b = [a[0] + (b0[0] - a[0]) * g, a[1] + (b0[1] - a[1]) * g];
+        x.strokeStyle = c; x.globalAlpha = 0.2 * g; x.lineWidth = 0.8; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke();
+        const f = (t / 1400 + i * 0.37) % 1.6; if (f <= 1 && g >= 1) { const px = a[0] + (b[0] - a[0]) * f, py = a[1] + (b[1] - a[1]) * f;
+          x.globalAlpha = Math.sin(f * Math.PI) * k; x.fillStyle = c; x.shadowColor = c; x.shadowBlur = 8; x.beginPath(); x.arc(px, py, 1.6, 0, 7); x.fill(); x.shadowBlur = 0; } });
+      x.globalAlpha = k; for (const hh of H) { x.fillStyle = "rgba(207,224,255,.6)"; x.beginPath(); x.arc(hh[0], hh[1], 1.9, 0, 7); x.fill(); } x.globalAlpha = 1; }
     x.strokeStyle = "rgba(255,224,178,.12)"; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, A, 0, 7); x.stroke();
     const a0 = -Math.PI / 2, a1 = a0 + Math.PI * 2 * Math.max(0.002, p), gr = x.createLinearGradient(cx - A, cy - A, cx + A, cy + A);
     gr.addColorStop(0, "#8EC5FF"); gr.addColorStop(0.5, "#D9B4FF"); gr.addColorStop(1, "#FFE0B2");
@@ -5365,16 +5374,16 @@ function reteA(box) {
     const bt = batte ? Math.max(0, 1 - (performance.now() - t0) / 900) : 0, pu = bt > 0 ? Math.sin(Math.PI * Math.min(1, (1 - bt) * 2.2)) * (bt > 0.55 ? 1 : bt / 0.55) : 0, RB = R * (1 + 0.07 * pu);
     if (bt > 0) { const on = A + 6 + 34 * (1 - bt), gb = x.createRadialGradient(cx, cy, R, cx, cy, on + 10);       // onda di luce che parte dalla sfera
       gb.addColorStop(0, "rgba(255,224,178,0)"); gb.addColorStop(0.75, `rgba(255,224,178,${0.45 * bt})`); gb.addColorStop(1, "rgba(255,224,178,0)"); x.fillStyle = gb; x.beginPath(); x.arc(cx, cy, on + 10, 0, 7); x.fill(); }
-    sferaA(x, cx, cy, RB, t, 1 + 0.8 * pu, false, 0.35 + 0.35 * pu);
+    sferaA(x, cx, cy, RB, t, 0.85 + 0.8 * pu, false, 0.35 + 0.35 * pu);
     x.save(); x.beginPath(); x.arc(cx, cy, RB * 1.03, 0, 7); x.clip();          // v89: centro più scuro, il numero si legge
     const sc = x.createRadialGradient(cx, cy, 0, cx, cy, R); sc.addColorStop(0, "rgba(8,20,52,.66)"); sc.addColorStop(0.6, "rgba(8,20,52,.42)"); sc.addColorStop(1, "rgba(8,20,52,.08)");
     x.fillStyle = sc; x.fillRect(cx - R, cy - R, 2 * R, 2 * R); x.restore();
-    M.forEach(([mx, my, c], i) => {
+    if (k > 0.01) M.forEach(([mx, my, c], i) => { const d = Math.max(0, Math.min(1, (k - 0.3 - i * 0.08) / 0.5)); if (!d) return; x.globalAlpha = d;
       const g = x.createRadialGradient(mx, my, 0, mx, my, 22); g.addColorStop(0, c); g.addColorStop(1, "rgba(0,0,0,0)");
-      x.globalAlpha = 0.4 + 0.15 * Math.sin(t / 700 + i); x.fillStyle = g; x.beginPath(); x.arc(mx, my, 22, 0, 7); x.fill(); x.globalAlpha = 1;
+      x.globalAlpha = d * (0.4 + 0.15 * Math.sin(t / 700 + i)); x.fillStyle = g; x.beginPath(); x.arc(mx, my, 22, 0, 7); x.fill(); x.globalAlpha = d;
       x.strokeStyle = "rgba(255,255,255,.14)"; x.lineWidth = 2; x.beginPath(); x.arc(mx, my, 9, 0, 7); x.stroke();
-      if (q[i] * k > 0.004) { x.strokeStyle = c; x.shadowColor = c; x.shadowBlur = 8; x.beginPath(); x.arc(mx, my, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q[i] * k); x.stroke(); x.shadowBlur = 0; }
-      x.fillStyle = "#fff"; x.beginPath(); x.arc(mx, my, 3, 0, 7); x.fill(); });
+      if (q[i] * kk > 0.004) { x.strokeStyle = c; x.shadowColor = c; x.shadowBlur = 8; x.beginPath(); x.arc(mx, my, 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * q[i] * kk); x.stroke(); x.shadowBlur = 0; }
+      x.fillStyle = "#fff"; x.beginPath(); x.arc(mx, my, 3, 0, 7); x.fill(); x.globalAlpha = 1; });
   });
 }
 // Il tuo piano: traguardi ON e OFF, la dieta del coach, gli integratori da spuntare
