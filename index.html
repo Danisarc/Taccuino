@@ -1135,6 +1135,10 @@ body.attesaA #nav { opacity:0; }
 .sAmac { display:flex; justify-content:space-between; font-size:11px; color:#8d9bc6; margin:11px 2px 6px; } .sAmac b { color:#fff; font-family:var(--tit); font-size:13px; }
 .sApz { text-align:center; font-size:11.5px; color:#FFE0B2; margin-bottom:4px; }
 .sAok { margin-top:8px; border-radius:23px; }
+/* v97: scelta degli alimenti in Ricette, a più scelte: il cerchio a destra si accende */
+.sRv .chkR { flex:none; width:24px; height:24px; border-radius:50%; border:1.5px solid rgba(142,197,255,.35); transition:background .2s, border-color .2s, box-shadow .2s; position:relative; }
+.sRv.fatto .chkR { border-color:#FFE0B2; background:radial-gradient(circle, #FFE0B2 0 38%, transparent 42%); box-shadow:0 0 12px rgba(255,224,178,.45); }
+.sRv.fatto { background:linear-gradient(90deg, rgba(255,224,178,.07), transparent 70%); }
 .sAnuovo { display:block; width:100%; margin:16px 0 6px; min-height:0; padding:12px; background:none; border:1px dashed rgba(142,197,255,.25); border-radius:18px; color:#8EC5FF; font-size:13px; box-shadow:none; }
 </style>
 </head>
@@ -2457,6 +2461,7 @@ const ICO_A = {
   ciotola: '<path d="M3.5 11h17a8.5 8.5 0 01-17 0z"/><path d="M7.5 11c.6-2 2.4-3.2 4.5-3.2s3.9 1.2 4.5 3.2"/>',
   barattolo: '<path d="M7 8h10v11a1.5 1.5 0 01-1.5 1.5h-7A1.5 1.5 0 017 19z"/><path d="M8 4h8v4H8zM7 12.5h10"/>',
   piatto: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5"/>',
+  scelti: '<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.5 2.5 5-5.4"/>',
 };
 const FAM_ICO = { "Carne": "carne", "Pesce": "pesce", "Uova": "uova", "Latte, yogurt e formaggi": "latte", "Salumi": "salumi", "Proteine in polvere, tofu e seitan": "polveri",
   "Legumi": "legumi", "Pasta, riso e cereali": "pasta", "Pane, gallette e prodotti da forno": "pane", "Patate": "patate", "Frutta": "frutta", "Dolci e creme": "dolci",
@@ -4832,7 +4837,7 @@ function corpoCucino() {
   const H = ingR0();
   let h = testaFoglio("Ricette") + `<p class="muto" style="margin:2px 0 8px">Scegli gli alimenti che hai, poi tocca <b>Mostra le ricette</b>: ti propongo cosa cucinarci, con i grammi giusti per il tuo piano.</p>
     <div class="catP">${CAT_R.map(([s, t, f]) => { const n = nScelti(s);
-      return `<button class="rep rdis" onclick="apri(corpoCatR('${s}'))"><i class="thC" style="background-image:${disegno(f)}"></i><b>${t}</b><small>${n ? n + (n === 1 ? " scelto" : " scelti") : ingCat()[s].length + " alimenti"}</small></button>`; }).join("")}</div>
+      return `<button class="rep rdis" onclick="sceltaR('${s}')"><i class="thC" style="background-image:${disegno(f)}"></i><b>${t}</b><small>${n ? n + (n === 1 ? " scelto" : " scelti") : ingCat()[s].length + " alimenti"}</small></button>`; }).join("")}</div>
     <div class="eti" style="margin-top:12px">Oppure scrivilo, anche con i grammi</div>
     <div class="riga"><input id="rcNuovo" placeholder="Es. pollo, zucchine, pane 50 g" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')piuR(this.value)">
       <button style="flex:none;width:56px;padding:0;font-size:26px" aria-label="Aggiungi" onclick="piuR($('rcNuovo').value)">+</button></div>`;
@@ -4850,6 +4855,49 @@ function corpoCatR(s) {
     G.map((g) => `<div class="eti" style="margin-top:12px">${esc(g.f === "Altro" ? "Altro" : g.f)}</div><ul class="listaC">${g.el.map((v) => `<li class="spL ${haIng(v) ? "sel" : ""}" onclick="togR('${s}',${v.i},this)">${thC(v.n)}<span><b>${esc(v.n)}</b></span><i class="chkC"></i></li>`).join("")}</ul>`).join("") + `
     <div class="g2" style="margin-top:12px"><button onclick="tornaCucino()">‹ Indietro</button><button class="pri" onclick="tornaCucino()">Fatto</button></div>`;
 }
+/* v97 (Daniele: "la selezione in ricette non mi piace, meglio simile a quella della dieta"): la scelta degli alimenti di un gruppo
+   è il foglio della v95 (sceltaA): titolo, ricerca su tutti gli alimenti, tipi come punti di luce cinque per riga con icone a linee,
+   sotto l'elenco. Qui si sceglie più di un alimento e non ci sono grammi: un tocco accende la riga, un altro la spegne.
+   "Scelti" (primo punto) mostra quelli già presi nel gruppo; se la ricerca non trova niente, si aggiunge com'è scritto. */
+const FIX_R = [[/cocco|tahin/i, "mandorle"], [/cornflakes/i, "corn flakes"], [/radicchio|mais dolce/i, "verdura"], [/cacao/i, "cioccolato"]];
+const nomeFamR = (v) => { const z = FIX_R.find(([re]) => re.test(v.n)); return z ? z[1] : v.n; };
+const TIT_R = { p: "Che proteine hai?", c: "Che carboidrati hai?", g: "Che grassi hai?", v: "Che verdura hai?" };
+let N_RIC = null;
+const nRic = (k) => { if (!N_RIC) { N_RIC = {}; for (const r of ricVis()) for (const x of new Set(r.ing.map((y) => y.k))) N_RIC[x] = (N_RIC[x] || 0) + 1; } return N_RIC[k] || 0; };
+let SR = null;          // { s, G: tipi del gruppo, cat, q }
+function sceltaR(s) {
+  const V = ingCat()[s].map((v, i) => Object.assign({ i, s }, v)), G = perFamiglia(V, nomeFamR, s);
+  const cat = SR && SR.s === s && (SR.cat === "scelti" || G.some((g) => g.f === SR.cat)) ? SR.cat : nScelti(s) ? "scelti" : (G[0] || {}).f;
+  SR = { s, G, cat, q: "" };
+  const orbi = [["scelti", "Scelti", "scelti"]].concat(G.map((g) => [g.f, FAM_CORTO[g.f] || g.f, icoFam(g.f)]));
+  apri(`<div class="sA">
+    <div class="sAtesta"><div><small>Ricette · cosa hai in casa</small><b>${TIT_R[s]} <em id="sRn">${contaR(s)}</em></b></div><button class="ico" aria-label="Torna indietro" onclick="tornaCucino()">✕</button></div>
+    <div class="sAcerca"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="sRq" placeholder="Cerca un alimento" autocomplete="off" enterkeyhint="search" oninput="cercaR(this.value)"></label></div>
+    <div class="sAorbi" id="sRorbi">${orbi.map(([id, t, ic]) => `<button class="sAorb${id === cat ? " on" : ""}" data-c="${esc(id)}" onclick="catR(this.dataset.c)"><span>${icoA(ic)}</span><b>${esc(t)}</b></button>`).join("")}</div>
+    <div id="sRlista"></div>
+    <div class="g2" style="margin-top:16px"><button onclick="tornaCucino()">Fatto</button><button class="pri" onclick="RC.idea=0;vediR()">Mostra le ricette</button></div></div>`, true);
+  listaR();
+}
+const contaR = (s) => { const n = nScelti(s); return n ? "· " + n + (n === 1 ? " scelto" : " scelti") : ""; };
+function catR(c) { if (!SR) return; SR.cat = c; SR.q = ""; const q = $("sRq"); if (q) q.value = ""; document.querySelectorAll("#sRorbi .sAorb").forEach((b) => b.classList.toggle("on", b.dataset.c === c)); vib(); listaR(); }
+function cercaR(q) { if (!SR) return; SR.q = String(q || "").toLowerCase().trim(); const o = $("sRorbi"); if (o) o.classList.toggle("spento", SR.q.length >= 2); listaR(); }
+const rigaR = (v) => { const on = haIng(v), n = nRic(v.k);
+  return `<button class="sAv sRv${on ? " fatto" : ""}" onclick="togSR('${v.s}',${v.i},this)"><span class="o">${icoA(icoFam(famiglia(nomeFamR(v))))}</span><span class="t"><b>${esc(v.n)}</b><small>${n ? "in " + n + (n === 1 ? " ricetta" : " ricette") : "&nbsp;"}</small></span><i class="chkR"></i></button>`; };
+function listaR() {
+  const b = $("sRlista"); if (!b || !SR) return; let h = "";
+  if (SR.q.length >= 2) {
+    const T = ["p", "c", "g", "v"].flatMap((s) => ingCat()[s].map((v, i) => Object.assign({ i, s }, v))).filter((v) => v.n.toLowerCase().includes(SR.q)).slice(0, 40);
+    h = `<div class="sAeti">Risultati <em>${T.length}</em></div>` + T.map(rigaR).join("") +
+      `<button class="sAnuovo" onclick="piuSR()">+ Aggiungi «${esc(SR.q)}» come l'hai scritto</button>`;
+  } else if (SR.cat === "scelti") {
+    const T = ingCat()[SR.s].map((v, i) => Object.assign({ i, s: SR.s }, v)).filter(haIng);
+    h = `<div class="sAeti">Già scelti <em>${T.length}</em></div>` + (T.length ? T.map(rigaR).join("") : `<p class="muto" style="padding:4px 8px">Ancora niente: tocca un tipo qui sopra e accendi quello che hai.</p>`);
+  } else { const g = SR.G.find((x) => x.f === SR.cat); if (g) h = `<div class="sAeti">${esc(g.f)} <em>${g.el.length}</em></div>` + g.el.map(rigaR).join(""); }
+  b.innerHTML = h;
+}
+function togSR(s, i, el) { togR(s, i, null); if (el) el.classList.toggle("fatto"); const n = $("sRn"); if (n && SR) n.textContent = contaR(SR.s); }
+function piuSR() { if (!SR || !SR.q) return; const L = ingR0(); for (const v of vociDa(SR.q)) if (!L.some((x) => x.n.toLowerCase() === v.n.toLowerCase())) L.push(v);
+  vib(); salva(); if (sezA === "nut" && sub === "ricette") tieni(disegna); avvisa("Aggiunto"); const q = $("sRq"); if (q) q.value = ""; cercaR(""); const n = $("sRn"); if (n) n.textContent = contaR(SR.s); }
 function togR(s, i, el) {
   const v = ingCat()[s][i], L = ingR0(), j = L.findIndex((h) => prendeI(v.x, h.n));
   if (j >= 0) { for (let k = L.length - 1; k >= 0; k--) if (prendeI(v.x, L[k].n)) L.splice(k, 1); } else L.push({ n: v.n });
@@ -5618,13 +5666,13 @@ function costA(box) {
   const P = [], L = [];
   for (const [s0, nome, dx, dy] of GRUPPI_R) {
     const gx = cx + dx * D, gy = cy + dy * D, b = document.createElement("button"); b.className = "grA" + (per[s0].length ? " acceso" : "");
-    b.style.left = gx + "px"; b.style.top = gy + "px"; b.onclick = () => apri(corpoCatR(s0)); b.setAttribute("aria-label", nome + ": scegli");
+    b.style.left = gx + "px"; b.style.top = gy + "px"; b.onclick = () => sceltaR(s0); b.setAttribute("aria-label", nome + ": scegli");
     b.innerHTML = `<i></i><b class="${dy < 0 ? "su" : dy > 0 ? "giu" : dx > 0 ? "dx" : "sx"}">${nome}</b>`; box.appendChild(b); P.push([gx, gy]);
     const ANG = { p: [150, 30, 195, -15], c: [135, 90, 165, 60], g: [-150, -30, 165, 15], v: [45, 90, 15, 120] }[s0], it = per[s0];       // gradi: lontano dalla scritta del gruppo
     it.slice(0, it.length > 4 ? 3 : 4).concat(it.length > 4 ? [{ piu: it.length - 3 }] : []).forEach((o, j) => {
       const a = ANG[j] * Math.PI / 180, px = gx + Math.cos(a) * 56, py = gy + Math.sin(a) * 50, e = document.createElement("button");
       e.className = "alA"; e.style.left = px + "px"; e.style.top = py + "px";
-      if (o.piu) { e.innerHTML = `<i></i><span>+${o.piu}</span>`; e.onclick = () => apri(corpoCatR(s0)); }
+      if (o.piu) { e.innerHTML = `<i></i><span>+${o.piu}</span>`; e.onclick = () => sceltaR(s0); }
       else { e.innerHTML = `<i></i><span>${esc(o.v.n)}</span>`; e.onclick = () => togliRA(o.i); e.setAttribute("aria-label", "Togli " + o.v.n); }
       box.appendChild(e); L.push([gx, gy, px, py]);
       const sp = e.querySelector("span"), r0 = sp.getBoundingClientRect(), rb = box.getBoundingClientRect();     // le scritte non escono dai bordi
