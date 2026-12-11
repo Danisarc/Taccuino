@@ -871,7 +871,22 @@ body.homeA { padding-bottom:0; }
 .onoffA.largoA { margin:16px 0 0; gap:30px; }
 .giornoA { display:flex; align-items:center; gap:4px; font-size:13px; color:#cfe0ff; white-space:nowrap; }
 .giornoA button { background:none; border:0; box-shadow:none; min-height:0; width:30px; height:30px; padding:0; color:#9fb2e6; font-size:17px; }
-.giornoA button:disabled { opacity:.25; } .giornoA.passato span { color:#FFE0B2; cursor:pointer; }
+.giornoA button:disabled { opacity:.25; } .giornoA span { cursor:pointer; padding:5px 9px; border-radius:16px; border:1px solid rgba(142,197,255,.2); } .giornoA.passato span { color:#FFE0B2; border-color:rgba(255,224,178,.35); }
+.pianoT { display:flex; flex-direction:column; align-items:center; min-height:0; padding:0; background:none; border:0; box-shadow:none; }
+.pianoT i { display:grid; place-items:center; width:42px; height:42px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #FFF3DE, #FFE0B2 55%, #e8b97e); box-shadow:0 0 14px rgba(255,224,178,.45); }
+.pianoT svg { width:19px; height:19px; fill:none; stroke:#0B1F4D; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+.pianoT span { font-size:9.5px; color:#FFE0B2; letter-spacing:.5px; margin-top:2px; } .pianoT:active i { transform:scale(.92); }
+.calA .calM { display:flex; align-items:center; justify-content:space-between; margin:4px 0 12px; } .calA .calM b { font-family:var(--tit); font-size:17px; text-transform:capitalize; }
+.calA .calM button { width:38px; height:38px; min-height:0; padding:0; border-radius:50%; font-size:18px; } .calA .calM button:disabled { opacity:.25; }
+.calA .calS, .calA .calG { display:grid; grid-template-columns:repeat(7, 1fr); gap:6px; text-align:center; }
+.calA .calS span { font-size:11px; letter-spacing:1px; color:#8d9bc6; }
+.calA .calG button { position:relative; aspect-ratio:1; min-height:0; padding:0; border-radius:50%; font-size:14px; background:rgba(142,197,255,.06); border:1px solid rgba(142,197,255,.14); box-shadow:none; color:#e8eeff; }
+.calA .calG button:disabled { opacity:.22; background:none; border-color:transparent; }
+.calA .calG button.oggi { border-color:#8EC5FF; color:#8EC5FF; font-weight:700; }
+.calA .calG button.sel { background:linear-gradient(135deg, #8EC5FF, #D9B4FF); color:#0B1F4D; font-weight:800; border-color:transparent; box-shadow:0 0 14px rgba(142,197,255,.45); }
+.calA .calG button.dato::after { content:""; position:absolute; left:50%; bottom:5px; width:4px; height:4px; margin-left:-2px; border-radius:50%; background:#FFE0B2; }
+.calA .calG button.sel.dato::after { background:#0B1F4D; }
+.calA .calN { display:flex; align-items:center; gap:7px; justify-content:center; font-size:11.5px; color:#8d9bc6; margin:14px 0 6px; } .calA .calN i { width:5px; height:5px; border-radius:50%; background:#FFE0B2; }
 .passatoA { margin:8px 0 0; font-size:12.5px; color:#FFE0B2; } .passatoA button { background:none; border:0; box-shadow:none; min-height:0; padding:0; color:#fff; text-decoration:underline; font-size:12.5px; }
 .reteA { position:relative; height:206px; margin:10px 0 0; }
 .reteA canvas { position:absolute; left:-14px; top:-40px; width:calc(100% + 28px); height:calc(100% + 80px); pointer-events:none; }
@@ -1384,9 +1399,27 @@ const dS = () => (giornoS && giornoS < oggi() ? giornoS : oggi()), dC = () => (g
 function barraGiorno(t) {
   const d = t === "S" ? dS() : dC(), o = oggi(), n = d === o ? "Oggi" : d === meno(o, 1) ? "Ieri" : nomeGiorno(d)[0].toUpperCase() + nomeGiorno(d).slice(1);
   return `<div class="giornoBar ${d < o ? "passato" : ""}"><button class="ico" aria-label="Giorno prima" onclick="cambiaGiorno('${t}',1)">‹</button>
-    <div ${d < o ? `role="button" onclick="cambiaGiorno('${t}',0)"` : ""}><b>${n} ${dataIt(d)}</b>${d < o ? "<small>Giorno passato · tocca per tornare a oggi</small>" : ""}</div>
+    <div role="button" aria-label="Scegli il giorno dal calendario" onclick="calGiorno('${t}')"><b>${n} ${dataIt(d)}</b>${d < o ? "<small>Giorno passato · tocca per il calendario</small>" : ""}</div>
     <button class="ico" aria-label="Giorno dopo" ${d < o ? `onclick="cambiaGiorno('${t}',-1)"` : "disabled"}>›</button></div>`;
 }
+// v91: toccando la data si apre il calendario del mese (fino a 60 giorni indietro, niente giorni futuri); il puntino = giorno con dati
+let calMese = null;
+function calGiorno(t, m) {
+  const o = oggi(), sel = t === "S" ? dS() : dC(), lim = meno(o, 60); calMese = m || sel.slice(0, 7);
+  const [Y, M] = calMese.split("-").map(Number), primo = new Date(Y, M - 1, 1), giorni = new Date(Y, M, 0).getDate(), off = (primo.getDay() + 6) % 7;
+  const mm = (k) => { const x = new Date(Y, M - 1 + k, 1); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0"); };
+  let c = ""; for (let i = 0; i < off; i++) c += "<i></i>";
+  for (let g = 1; g <= giorni; g++) { const d = `${calMese}-${String(g).padStart(2, "0")}`, no = d > o || d < lim;
+    const dato = !no && (t === "S" ? S.sedute.some((x) => x.data === d) : (totali(d)[0] || 0) > 0);
+    c += `<button class="${d === sel ? "sel" : ""}${d === o ? " oggi" : ""}${dato ? " dato" : ""}" ${no ? "disabled" : `onclick="vaiGiorno('${t}','${d}')"`}>${g}</button>`; }
+  const nome = primo.toLocaleDateString("it-IT", { month: "long", year: "numeric" });
+  apri(testaFoglio("Scegli il giorno") + `<div class="calA"><div class="calM"><button aria-label="Mese prima" ${mm(-1) < lim.slice(0, 7) ? "disabled" : `onclick="calGiorno('${t}','${mm(-1)}')"`}>‹</button><b>${nome}</b>
+      <button aria-label="Mese dopo" ${mm(1) > o.slice(0, 7) ? "disabled" : `onclick="calGiorno('${t}','${mm(1)}')"`}>›</button></div>
+    <div class="calS">${["L", "M", "M", "G", "V", "S", "D"].map((x) => `<span>${x}</span>`).join("")}</div><div class="calG">${c}</div>
+    <p class="calN"><i></i>${t === "S" ? "giorno con una seduta" : "giorno con qualcosa segnato"} · si torna indietro fino a 60 giorni</p>
+    ${sel !== o ? `<button class="largo pri" onclick="vaiGiorno('${t}','${o}')">Torna a oggi</button>` : ""}</div>`);
+}
+function vaiGiorno(t, d) { const o = oggi(); if (t === "S") giornoS = d < o ? d : null; else { giornoC = d < o ? d : null; pastoAperto = undefined; } chiudi(); vib(); disegna(); }
 function cambiaGiorno(t, n) {
   const o = oggi(); let d = n ? meno(t === "S" ? dS() : dC(), n) : o; if (d > o) d = o;
   if (d < meno(o, 60)) { avvisa("Si torna indietro fino a 60 giorni"); return; }
@@ -5258,6 +5291,7 @@ function testaA() {
       <circle cx="15" cy="15" r="13" fill="none" stroke="#8EC5FF" stroke-width="2" stroke-linecap="round" stroke-dasharray="${(c * p).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 15 15)"/>
       <path d="M15 8.5c2.6 3.2 4 5.4 4 7.3a4 4 0 0 1-8 0c0-1.9 1.4-4.1 4-7.3z" fill="#cfe6ff"/><text x="15" y="18.5" text-anchor="middle" font-size="7" font-weight="800" fill="#0B1F4D">+</text></svg>
       <span>${litri(aq)} L</span></button>
+    ${sezA === "nut" ? `<button class="pianoT${sub === "piano" ? " on" : ""}" aria-label="Il tuo piano" onclick="pianoVis=null;apriSub('piano')"><i><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></i><span>Piano</span></button>` : ""}
     <button class="scanA" aria-label="Scansiona un prodotto" onclick="scanHome()"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3"/><path d="M8 9v6M11 9v6M14 9v6M16.5 9v6"/></svg></button></div></div>`;
 }
 let tGoccia = null, gocciaLunga = false;
@@ -5282,14 +5316,13 @@ function testaNut(d, on, N, T, resta) {
   const r = recCibo(d), int = (pastoDi("int").sempre || []).filter((f) => fissaOn(f, on)), presi = int.filter((f) => r.f && r.f["int:" + f[0]]).length;
   const M = [["Proteine", 1, N.p, "p"], ["Carboidrati", 2, N.c, "c"], ["Grassi", 3, N.g, "g"]];
   return `<div class="nutTop">${APP.onoff ? `<div class="onoffA"><button class="${on ? "on" : ""}" onclick="mettiOn(true)">On · pesi</button><button class="${on ? "" : "on"}" onclick="mettiOn(false)">Off · riposo</button></div>` : "<span></span>"}
-      <div class="giornoA${passato ? " passato" : ""}"><button aria-label="Giorno prima" onclick="cambiaGiorno('C',1)">‹</button><span ${passato ? `role="button" aria-label="Torna a oggi" onclick="cambiaGiorno('C',0)"` : ""}>${nome} · ${dataIt(d)}</span><button aria-label="Giorno dopo" ${passato ? `onclick="cambiaGiorno('C',-1)"` : "disabled"}>›</button></div></div>
+      <div class="giornoA${passato ? " passato" : ""}"><button aria-label="Giorno prima" onclick="cambiaGiorno('C',1)">‹</button><span role="button" aria-label="Scegli il giorno dal calendario" onclick="calGiorno('C')">${nome} · ${dataIt(d)}</span><button aria-label="Giorno dopo" ${passato ? `onclick="cambiaGiorno('C',-1)"` : "disabled"}>›</button></div></div>
     ${passato ? `<div class="passatoA">Stai guardando un giorno passato: <button onclick="cambiaGiorno('C',0)">torna a oggi</button></div>` : ""}
     <div class="reteA" id="reteA" data-p="${T[0] / N.kcal}" data-m="${M.map((m) => T[m[1]] / m[2]).join(",")}"><canvas></canvas>
       <div class="kc0"><b>${cnt(Math.round(T[0]), mila(T[0]), 0, 1)}</b><small>kcal</small></div>
       <div class="kc1">di ${mila(N.kcal)} · <em class="${resta < -N.kcal * 0.03 ? "oltre" : ""}">${resta >= 0 ? "ancora " + mila(resta) : mila(-resta) + " oltre"}</em></div>
       ${M.map((m, i) => `<div class="mn" style="top:${14 + 62 * i}px;--c:${COL_M[m[3]]}"><small>${m[0]}</small><b>${Math.round(T[m[1]])} <em>/ ${m[2]} g</em></b></div>`).join("")}</div>
-    <button class="pianoA" onclick="pianoVis=null;apriSub('piano')"><i class="icoA"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></i>
-      <span><b>Il tuo piano</b><small>Dieta pasto per pasto${int.length ? " · integratori " + presi + " di " + int.length : ""}</small></span><em>›</em></button>`;
+`;
 }
 function reteA(box) {
   const cv = box.querySelector("canvas"); if (!cv) return;
