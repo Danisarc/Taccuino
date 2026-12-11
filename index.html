@@ -5018,12 +5018,14 @@ function vaiVoce(k) {
 let entrando = false, entrataA = false, voloA = null;
 const VOLO = 620, ARRIVO = 600;
 function entra(s) {
-  const nodo = document.querySelector(`.nodoA[data-k="${s}"]`);
+  const casa = sezA === "home" && !doveSu, nodo = document.querySelector(`${casa ? "#vista" : "#doveA"} .nodoA[data-k="${s}"]`);
   if (s === "rou") { if (nodo) { nodo.classList.remove("noA"); void nodo.offsetWidth; nodo.classList.add("noA"); } vib(); avvisa("Routine è in manutenzione: arriva presto"); return; }
   if (entrando) return;
   const v = $("vista");
-  if (CALMO || !nodo || !v.animate) { sezA = s; vaiVoce(SEZA[s].radice); return; }
-  entrando = true; voloA = true; vib(); nodo.classList.add("vaA");
+  // il volo parte solo dalla home; da "Dove ti porto?" (o se manca qualcosa) si cambia sezione e basta
+  if (CALMO || !casa || !nodo || !v.animate || !v.querySelector(".scenaA canvas")) { entrando = false; voloA = null; sezA = s; vaiVoce(SEZA[s].radice); return; }
+  entrando = true; voloA = true;
+  setTimeout(() => { voloA = null; entrando = false; }, VOLO + 1500);      // sicurezza: il volo non resta mai a metà vib(); nodo.classList.add("vaA");
   const p = nodo.querySelector(".puntoA").getBoundingClientRect(), qx = p.left + p.width / 2, qy = p.top + p.height / 2, rv = v.getBoundingClientRect();
   const cv = v.querySelector(".scenaA canvas"), rc = cv.getBoundingClientRect(), nodi = [...v.querySelectorAll(".nodoA")].map((b) => [b, b.getBoundingClientRect(), b.style.transform]);
   v.removeAttribute("id"); v.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); v.className = "voloA"; v.style.cssText = `top:${rv.top}px;left:${rv.left}px;width:${rv.width}px`;
