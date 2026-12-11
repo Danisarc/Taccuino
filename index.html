@@ -1080,6 +1080,57 @@ body.attesaA #nav { opacity:0; }
 .spA path { transition:fill .2s, transform .2s; transform-origin:0 0; } .spA:active path { transform:scale(1.04); fill:rgba(142,197,255,.4); }
 .pasto.aperto { transition:border-color .35s, box-shadow .35s; }
 @media (prefers-reduced-motion:reduce) { #vista.v-in, #vista .nutA > :not(.striscia), #vista .blocchiA > *, #doveA * { animation:none !important; } }
+
+/* v95: scelta dell'alimento (sceltaA) */
+.sA { margin:-4px -2px 0; }
+.sAtesta { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.sAtesta small { display:block; font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:#8EC5FF; }
+.sAtesta b { display:block; font-family:var(--tit); font-size:21px; margin-top:4px; letter-spacing:-.2px; color:#fff; } .sAtesta em { font-style:normal; color:#FFE0B2; }
+.sAcerca { display:flex; gap:8px; margin:12px 0 0; }
+.sAcerca label { flex:1; display:flex; align-items:center; gap:8px; padding:0 14px; height:42px; border-radius:21px; background:rgba(4,11,31,.6); border:1px solid rgba(142,197,255,.18); margin:0; }
+.sAcerca input { flex:1; min-width:0; height:40px; border:0; background:none; padding:0; color:#fff; font-size:14px; box-shadow:none; outline:none; }
+.sAcerca svg, .sAcod svg, .sAorb svg, .sAv .o svg { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+.sAcerca svg { width:17px; height:17px; stroke:#8EC5FF; stroke-width:1.7; flex:none; }
+.sAcod { width:42px; height:42px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center; background:rgba(4,11,31,.6); border:1px solid rgba(142,197,255,.18); flex:none; box-shadow:none; }
+.sAcod svg { width:18px; height:18px; stroke:#8EC5FF; stroke-width:1.7; }
+.sAorbi { display:grid; grid-template-columns:repeat(5,1fr); gap:12px 2px; padding:16px 0 4px; transition:opacity .2s; } .sAorbi.spento { opacity:.35; }
+.sAorb { min-height:0; padding:0; background:none; border:0; box-shadow:none; text-align:center; color:#b9c8ee; }
+.sAorb span { position:relative; display:grid; place-items:center; width:44px; height:44px; margin:0 auto; border-radius:50%;
+  background:radial-gradient(circle at 50% 35%, rgba(142,197,255,.22), rgba(11,31,77,.9) 70%); box-shadow:inset 0 0 0 1px rgba(142,197,255,.3), 0 0 14px rgba(142,197,255,.12); transition:transform .18s, box-shadow .25s; }
+.sAorb svg { width:21px; height:21px; stroke:#cfe0ff; stroke-width:1.5; }
+.sAorb b { display:block; font-size:10.5px; font-weight:600; margin-top:6px; line-height:1.15; letter-spacing:.2px; }
+.sAorb:active span { transform:scale(.9); }
+.sAorb.on span { background:radial-gradient(circle at 50% 35%, rgba(255,224,178,.45), rgba(11,31,77,.9) 72%); box-shadow:inset 0 0 0 1.5px #FFE0B2, 0 0 22px rgba(255,224,178,.4); }
+.sAorb.on svg { stroke:#FFE0B2; } .sAorb.on { color:#FFE0B2; }
+.sAeti { display:flex; align-items:center; gap:10px; font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:#8EC5FF; padding:14px 4px 4px; }
+.sAeti::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, rgba(142,197,255,.3), transparent); } .sAeti em { font-style:normal; color:#8d9bc6; letter-spacing:1px; }
+.sAsub { font-size:11px; color:#8d9bc6; padding:12px 6px 2px; }
+.sAv { display:flex; align-items:center; gap:12px; width:100%; min-height:0; padding:10px 8px; border-radius:18px; background:none; border:0; box-shadow:none; text-align:left; color:#fff; transition:background .2s; }
+.sAv + .sAv, .sAdosa + .sAv { border-top:1px solid rgba(142,197,255,.06); border-radius:0; } .sAv.aperta { border-radius:18px 18px 0 0; border-top-color:transparent; }
+.sAv .o { flex:none; width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:radial-gradient(circle at 50% 35%, rgba(142,197,255,.18), rgba(11,31,77,.9) 72%); box-shadow:inset 0 0 0 1px rgba(142,197,255,.22); }
+.sAv .o svg { width:18px; height:18px; stroke:#8EC5FF; stroke-width:1.5; }
+.sAv .t { flex:1; min-width:0; } .sAv .t b { display:block; font-size:14px; font-weight:600; } .sAv .t small { display:block; font-size:11px; color:#8d9bc6; margin-top:2px; font-weight:400; }
+.sAv .g { font-family:var(--tit); font-size:13px; color:#FFE0B2; white-space:nowrap; } .sAv .g small { color:#8d9bc6; font-size:11px; margin-left:1px; }
+.sAv.fatto .o { box-shadow:inset 0 0 0 1.5px #FFE0B2; } .sAv.fatto .o svg { stroke:#FFE0B2; }
+.sAv.aperta { background:linear-gradient(180deg, rgba(142,197,255,.1), rgba(142,197,255,.05)); } .sAv.aperta .o { box-shadow:inset 0 0 0 1.5px #8EC5FF, 0 0 16px rgba(142,197,255,.35); }
+.sAdosa { background:rgba(142,197,255,.05); border-radius:0 0 18px 18px; padding:6px 14px 14px; margin-bottom:4px; animation:sAapre .3s cubic-bezier(.2,.8,.2,1); }
+@keyframes sAapre { from { opacity:0; transform:translateY(-6px); } }
+.sAstep { display:flex; align-items:center; justify-content:center; gap:12px; margin:4px 0 10px; }
+.sAstep > button { width:42px; height:42px; min-height:0; padding:0; border-radius:50%; border:1px solid rgba(142,197,255,.3); background:transparent; color:#cfe0ff; font-size:20px; box-shadow:none; }
+.sAstep label { position:relative; margin:0; } .sAstep input { width:132px; height:52px; text-align:center; padding:0 18px 0 0; font-family:var(--tit); font-size:30px; font-weight:700; color:#fff; letter-spacing:-.5px;
+  background:rgba(4,11,31,.55); border:1px solid rgba(142,197,255,.25); border-radius:26px; outline:none; box-shadow:none; transition:border-color .2s, box-shadow .2s; }
+.sAstep input:focus { border-color:#FFE0B2; box-shadow:0 0 0 4px rgba(255,224,178,.12); }
+.sAstep label span { position:absolute; right:20px; top:50%; transform:translateY(-35%); font-size:13px; color:#8d9bc6; pointer-events:none; }
+.sArap { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:12px; }
+.sArap button { min-height:0; font-size:11.5px; padding:5px 11px; border-radius:16px; border:1px solid rgba(142,197,255,.2); background:none; color:#b9c8ee; box-shadow:none; } .sArap button.on { border-color:#FFE0B2; color:#FFE0B2; }
+.sAbar > div { display:flex; justify-content:space-between; font-size:11.5px; color:#b9c8ee; margin-bottom:6px; } .sAbar b { color:#fff; font-family:var(--tit); }
+.sAbar p { position:relative; height:4px; margin:0; border-radius:4px; background:rgba(142,197,255,.12); }
+.sAbar i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:linear-gradient(90deg,#8EC5FF,#D9B4FF,#FFE0B2); box-shadow:0 0 10px rgba(217,180,255,.5); transition:width .25s; }
+.sAbar i::after { content:""; position:absolute; right:-3px; top:50%; width:8px; height:8px; margin-top:-4px; border-radius:50%; background:#fff; box-shadow:0 0 8px #FFE0B2; }
+.sAmac { display:flex; justify-content:space-between; font-size:11px; color:#8d9bc6; margin:11px 2px 6px; } .sAmac b { color:#fff; font-family:var(--tit); font-size:13px; }
+.sApz { text-align:center; font-size:11.5px; color:#FFE0B2; margin-bottom:4px; }
+.sAok { margin-top:8px; border-radius:23px; }
+.sAnuovo { display:block; width:100%; margin:16px 0 6px; min-height:0; padding:12px; background:none; border:1px dashed rgba(142,197,255,.25); border-radius:18px; color:#8EC5FF; font-size:13px; box-shadow:none; }
 </style>
 </head>
 <body>
@@ -2350,7 +2401,7 @@ function scegliSlot(pid, s, rep) {
   const intro = `<p class="muto" style="margin:2px 0 4px">${parz ? "Hai corretto le quantità a mano: quello che scegli si aggiunge, per i <b>" + Math.round(T) + " g di " + SEZ[s][2] + "</b> che mancano." : s === "v" ? "Verdura libera: tocca quella che mangi e correggi i grammi. Quello che porta in più entra nel conto e l'app lo toglie dal resto della giornata." : (fuori ? "Di solito qui non ci sono " + SEZ[s][2] + ": quello che aggiungi entra nel conto e l'app lo toglie dal resto della giornata. " : "") + (T || !z.T ? "Obiettivo: <b>" + Math.round(TV) + " g di " + SEZ[s][2] + "</b>. " : "") + "I grammi sono già calcolati, poi li puoi correggere."}${z.nota ? " " + z.nota + "." : ""}</p>`;
   const fine = `<button class="largo piuCibo" onclick="aggiungiCibo('${pid}','${s}')">+ Alimento nuovo: codice a barre o a mano</button><button class="largo" onclick="chiudi()">Chiudi</button>`;
   const R0 = rep && reps.find((x) => x.id === rep);
-  if (!R0 && sezA === "nut") { apri(ruotaSlot(pid, s, reps, intro, fine), true); return; }
+  if (sezA === "nut") { sceltaA(pid, s, reps, parz || fuori || s === "v" ? intro : ""); return; }
   if (!R0) {
     apri(testaFoglio(p.nome + " · " + SEZ[s][2]) + intro + `<input id="cRep" placeholder="Cerca in tutti i reparti…" autocomplete="off" enterkeyhint="search" oninput="cercaRep(this.value)"><div id="rRep"></div>
       <div class="reparti" id="gRep">` + reps.map((x, n) => `<button class="rep rdis ${x.id === "piano" ? "piano" : ""}" onclick="scegliSlot('${pid}','${s}',${JSON.stringify(x.id).replace(/"/g, "&quot;")})"><i class="thC" style="background-image:${disegno(DIS_FAM[x.id] || "piatto")}"></i><b>${x.nome}</b><small>${x.nn.length} ${x.nn.length === 1 ? "scelta" : "scelte"}</small></button>`).join("") + `</div>` + fine, true);
@@ -2359,6 +2410,105 @@ function scegliSlot(pid, s, rep) {
   const corpo = R0.id === "altro" ? perFamiglia(R0.nn, (n) => VS[n].nome, s).map((g) => titFam(g.f) + listaV(g.el)).join("") : listaV(R0.nn);
   apri(testaFoglio(R0.nome) + `<button class="pic" style="margin:2px 0 6px" onclick="scegliSlot('${pid}','${s}')">‹ Tutti i reparti</button>` + intro + corpo +
     `<button class="largo" onclick="scegliSlot('${pid}','${s}')">‹ Tutti i reparti</button>` + fine, true);
+}
+/* v95 (anteprime/scelta-alimento-4.html, scelta di Daniele): al posto della ruota a spicchi, il foglio "Scegli la proteina · 22 g".
+   In alto le categorie come punti di luce, cinque per riga, con icone a linee (ICO_A, icoFam); "Piano" acceso in pesca.
+   Sotto gli alimenti della categoria con i grammi che servono; toccandone uno la riga si apre (dosaA): grammi da scrivere
+   (tastiera numerica), − e +, scorciatoie, barra verso l'obiettivo della sezione, macro, "Aggiungi". Se i grammi restano quelli
+   proposti l'alimento entra come prima (il ricalcolo li può cambiare); se li cambi entra con man: 1 e quei grammi restano. */
+const ICO_A = {
+  piano: '<circle cx="14" cy="12" r="6"/><circle cx="14" cy="12" r="3"/><path d="M5 4v16M3.5 4v4a1.5 1.5 0 003 0V4"/>',
+  mio: '<path d="M4 7V5h3M17 5h3v2M20 17v2h-3M7 19H4v-2M8 9v6M11 9v6M14 9v6M16.5 9v6"/>',
+  carne: '<path d="M5 10c2-5 10-6 14-2 3 3 1 8-2 10-4 2-10 2-12-1-1.5-2-1-4.5 0-7z"/><circle cx="14.5" cy="11" r="1.8"/>',
+  pesce: '<path d="M3 12c3-4.5 8.5-5.5 12.5-3L20 6v12l-4.5-3C11.5 17.5 6 16.5 3 12z"/><circle cx="8" cy="11.2" r=".6"/>',
+  uova: '<path d="M12 3c-3.8 0-6 6-6 10a6 6 0 0012 0c0-4-2.2-10-6-10z"/>',
+  latte: '<path d="M6.5 8h11l-1.3 11.5H7.8z"/><path d="M5.5 8h13M9 4.5h6L15.5 8h-7z"/>',
+  salumi: '<circle cx="12" cy="12" r="7.5"/><circle cx="9.5" cy="10" r="1"/><circle cx="14.5" cy="14" r="1.3"/><circle cx="14" cy="9" r=".7"/>',
+  polveri: '<path d="M7.5 9h9v11h-9zM9 4h6v5H9zM7.5 13h9"/>',
+  legumi: '<ellipse cx="9" cy="10" rx="4.5" ry="3.2" transform="rotate(-20 9 10)"/><ellipse cx="15" cy="15" rx="4.5" ry="3.2" transform="rotate(-20 15 15)"/>',
+  pasta: '<path d="M4 8c2-2 4 2 6 0s4 2 6 0 3 1 4 0M4 12c2-2 4 2 6 0s4 2 6 0 3 1 4 0M4 16c2-2 4 2 6 0s4 2 6 0 3 1 4 0"/>',
+  pane: '<path d="M4 13c0-4 3.5-7 8-7s8 3 8 7v5H4z"/><path d="M9 9l-1 3M13 8.5l-1 3M17 9.5l-1 2.5"/>',
+  patate: '<path d="M6 9c2-4 9-5 12-1 3 4 0 10-5 10S3 15 6 9z"/><circle cx="10" cy="11" r=".6"/><circle cx="14" cy="14" r=".6"/>',
+  frutta: '<path d="M12 8c-2-2-7-1.5-7 4 0 4 3 8 5 8 1 0 1.5-.5 2-.5s1 .5 2 .5c2 0 5-4 5-8 0-5.5-5-6-7-4z"/><path d="M12 8c0-2 1-4 3-5"/>',
+  dolci: '<path d="M6 12h12l-1.5 8h-9z"/><path d="M6 12c0-3 2.5-5 6-5s6 2 6 5"/><circle cx="12" cy="5" r="1"/>',
+  olio: '<path d="M12 3s-6 7-6 11a6 6 0 0012 0c0-4-6-11-6-11z"/>',
+  secca: '<path d="M12 4c-4 0-7 3.5-7 8s3 8 7 8 7-3.5 7-8-3-8-7-8z"/><path d="M12 4v16"/>',
+  verdura: '<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l9-9"/>',
+  bevande: '<path d="M7 4h10l-1.5 16h-7zM7.5 9h9"/>',
+  altro: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+};
+const FAM_ICO = { "Carne": "carne", "Pesce": "pesce", "Uova": "uova", "Latte, yogurt e formaggi": "latte", "Salumi": "salumi", "Proteine in polvere, tofu e seitan": "polveri",
+  "Legumi": "legumi", "Pasta, riso e cereali": "pasta", "Pane, gallette e prodotti da forno": "pane", "Patate": "patate", "Frutta": "frutta", "Dolci e creme": "dolci",
+  "Olio, olive e condimenti": "olio", "Frutta secca e semi": "secca", "Verdura": "verdura", "Birra e vino": "bevande" };
+const FAM_CORTO = { piano: "Piano", mio: "I miei", altro: "Altro", "Latte, yogurt e formaggi": "Latticini", "Proteine in polvere, tofu e seitan": "Polveri", "Pasta, riso e cereali": "Pasta e riso",
+  "Pane, gallette e prodotti da forno": "Pane", "Olio, olive e condimenti": "Olio", "Frutta secca e semi": "Frutta secca", "Dolci e creme": "Dolci", "Birra e vino": "Bevande" };
+const icoA = (k) => `<svg viewBox="0 0 24 24">${ICO_A[k] || ICO_A.altro}</svg>`;
+const icoFam = (f) => FAM_ICO[f] || (f === "piano" || f === "mio" ? f : "altro");
+let SA = null;          // { pid, s, reps, cat, n: voce aperta, g, g0, toccato, q: ricerca }
+function sceltaA(pid, s, reps, nota) {
+  const p = pastoDi(pid), cat0 = (reps[0] || {}).id;
+  SA = { pid, s, reps, cat: SA && SA.pid === pid && SA.s === s && reps.some((x) => x.id === SA.cat) ? SA.cat : cat0, n: null, q: "" };
+  const v = s === "v";
+  apri(`<div class="sA">
+    <div class="sAtesta"><div><small>${esc(p.nome)}${p.ora ? " · " + esc(p.ora) : ""}</small><b>${v ? "Aggiungi la verdura" : "Scegli " + SEZ[s][3] + ` <em>· ${Math.round(TV)} g</em>`}</b></div><button class="ico" aria-label="Chiudi" onclick="chiudi()">✕</button></div>
+    <div class="sAcerca"><label><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input id="sAq" placeholder="Cerca un alimento" autocomplete="off" enterkeyhint="search" oninput="cercaA(this.value)"></label>
+      <button class="sAcod" aria-label="Codice a barre o alimento nuovo" onclick="aggiungiCibo('${pid}','${s}')">${icoA("mio")}</button></div>
+    ${nota}
+    <div class="sAorbi" id="sAorbi">${reps.map((x) => `<button class="sAorb${x.id === SA.cat ? " on" : ""}" data-c="${esc(x.id)}" onclick="catA(this.dataset.c)"><span>${icoA(icoFam(x.id))}</span><b>${FAM_CORTO[x.id] || x.nome}</b></button>`).join("")}</div>
+    <div id="sAlista"></div>
+    <button class="sAnuovo" onclick="aggiungiCibo('${pid}','${s}')">+ Non lo trovi? Codice a barre o a mano</button></div>`, true);
+  listaA();
+}
+function catA(c) { if (!SA) return; SA.cat = c; SA.n = null; SA.q = ""; const q = $("sAq"); if (q) q.value = ""; document.querySelectorAll(".sAorb").forEach((b) => b.classList.toggle("on", b.dataset.c === c)); vib(); listaA(); }
+function cercaA(q) { if (!SA) return; SA.q = String(q || "").toLowerCase().trim(); SA.n = null; const o = $("sAorbi"); if (o) o.classList.toggle("spento", SA.q.length >= 2); listaA(); }
+const per100A = (v) => (v.it.k ? a100({ k: v.it.k, g: 0 }) : v.it.x.per100);
+function rigaA(n) {
+  const v = VS[n], s = SA.s, r = recCibo(dC());
+  if (v.fissa) { const on = !!(r.f && r.f[v.fissa]);
+    return `<button class="sAv${on ? " fatto" : ""}" onclick="mettiVoce(${n})"><span class="o">${icoA(icoFam(v.fam))}</span><span class="t"><b>${esc(v.nome)}</b><small>${macroA(v.f[3])}</small></span><span class="g">${on ? "✓ messo" : esc(v.f[2])}</span></button>`; }
+  const g = gVoce(v, s, TV), a = per100A(v), sel = v.it.k && slotDi(r, SA.pid + "." + s).some((y) => y.k === v.it.k), ap = SA.n === n;
+  return `<button class="sAv${ap ? " aperta" : ""}${sel ? " fatto" : ""}" onclick="apriA(${n})"><span class="o">${icoA(icoFam(v.fam))}</span><span class="t"><b>${esc(v.nome)}</b><small>P ${it(Math.round(a[1] * 10) / 10)} · C ${it(Math.round(a[2] * 10) / 10)} · G ${it(Math.round(a[3] * 10) / 10)} per 100 g</small></span><span class="g">${g ? Math.round(g) + "<small>g</small>" : "scrivi"}</span></button>` + (ap ? dosaA(v) : "");
+}
+function listaA() {
+  const b = $("sAlista"); if (!b || !SA) return; let h = "";
+  if (SA.q.length >= 2) { const nn = VS.map((v, n) => n).filter((n) => VS[n].nome.toLowerCase().includes(SA.q)).slice(0, 40);
+    h = `<div class="sAeti">Risultati <em>${nn.length}</em></div>` + (nn.length ? nn.map(rigaA).join("") : `<p class="muto" style="padding:4px 8px">Non c'è: tocca "Non lo trovi?" qui sotto.</p>`); }
+  else { const R = SA.reps.find((x) => x.id === SA.cat); if (R) {
+    h = `<div class="sAeti">${R.id === "piano" ? "Nel tuo piano" : R.nome} <em>${R.nn.length}</em></div>` +
+      (R.id === "altro" ? perFamiglia(R.nn, (n) => VS[n].nome, SA.s).map((g) => `<div class="sAsub">${g.f}</div>` + g.el.map(rigaA).join("")).join("") : R.nn.map(rigaA).join("")); } }
+  b.innerHTML = h;
+  if (SA.n != null) { const i = b.querySelector(".sAdosa input"); if (i) { vivoA(); const d = b.querySelector(".sAdosa"); requestAnimationFrame(() => d && d.scrollIntoView({ block: "nearest", behavior: CALMO ? "auto" : "smooth" })); } }
+}
+function apriA(n) {
+  if (SA.n === n) { SA.n = null; listaA(); return; }
+  const v = VS[n], g = gVoce(v, SA.s, TV); SA.n = n; SA.g0 = g || 0; SA.g = g || v.porz || 100; SA.toccato = !g; vib(); listaA();
+}
+function pzA(v) { if (v.it.k) { const o = optA({ k: v.it.k }); if (o) return { g: o.pz, un: o.un, uni: o.uni }; } return v.porz ? { g: v.porz, un: "porzione", uni: "porzioni" } : null; }
+function dosaA(v) {
+  const pz = pzA(v), g0 = SA.g0, st = pz && pz.un !== "porzione" ? pz.g : 5;
+  return `<div class="sAdosa"><div class="sAstep"><button aria-label="Meno" onclick="pmA(-${st})">−</button><label><input type="text" inputmode="decimal" value="${it(SA.g)}" oninput="scriviA(this)" onfocus="this.select()"><span>g</span></label><button aria-label="Più" onclick="pmA(${st})">+</button></div>
+    <div class="sArap">${g0 ? `<button data-g="${g0}" onclick="metA(${g0})">consigliato ${Math.round(g0)} g</button>` : ""}<button data-g="100" onclick="metA(100)">100 g</button>${pz ? `<button data-g="${pz.g}" onclick="metA(${pz.g})">1 ${pz.un} · ${Math.round(pz.g)} g</button>` : ""}</div>
+    <div id="sAvivo"></div><button class="pri largo sAok" onclick="okA()">Aggiungi · <span id="sAg">${it(SA.g)}</span> g</button></div>`;
+}
+function vivoA() {
+  const v = VS[SA.n], s = SA.s, a = per100A(v), m = a.map((x) => (x * SA.g) / 100), el = $("sAvivo"); if (!el) return;
+  const i = SEZ[s][1], T = TV, pz = pzA(v), pzt = pz && pz.un !== "porzione" ? " · ≈ " + it(Math.round((SA.g / pz.g) * 2) / 2) + " " + (Math.round((SA.g / pz.g) * 2) / 2 === 1 ? pz.un : pz.uni) : "";
+  el.innerHTML = (s !== "v" ? `<div class="sAbar"><div><span>${SEZ[s][0]} ${pastoDi(SA.pid).nome.toLowerCase()}</span><span><b>${it(Math.round(m[i] * 10) / 10)}</b> / ${Math.round(T)} g</span></div><p><i style="width:${Math.min(100, (m[i] / (T || 1)) * 100)}%"></i></p></div>` : "") +
+    `<div class="sAmac"><span><b>${Math.round(m[0])}</b> kcal</span><span>P <b>${it(Math.round(m[1] * 10) / 10)}</b></span><span>C <b>${it(Math.round(m[2] * 10) / 10)}</b></span><span>G <b>${it(Math.round(m[3] * 10) / 10)}</b></span></div>` + (pzt ? `<div class="sApz">${pzt.slice(3)}</div>` : "");
+  const gg = $("sAg"); if (gg) gg.textContent = it(SA.g);
+  document.querySelectorAll(".sArap button").forEach((b) => b.classList.toggle("on", Math.abs(+b.dataset.g - SA.g) < 0.01));
+}
+function scriviA(inp) { const v = num(inp.value); SA.g = v > 0 ? Math.min(3000, v) : 0; SA.toccato = true; vivoA(); }
+function pmA(d) { SA.g = Math.max(0, Math.round((SA.g + d) * 10) / 10); SA.toccato = true; const i = document.querySelector(".sAdosa input"); if (i) i.value = it(SA.g); vib(); vivoA(); }
+function metA(g) { SA.g = g; SA.toccato = Math.abs(g - SA.g0) > 0.01; const i = document.querySelector(".sAdosa input"); if (i) i.value = it(g); vib(); vivoA(); }
+function okA() {
+  const v = VS[SA.n]; if (!v) return; const { pid, s } = SA;
+  if (!(SA.g > 0)) { const i = document.querySelector(".sAdosa input"); if (i) i.focus(); return; }
+  if (!SA.toccato && SA.g0 && Math.abs(SA.g - SA.g0) < 0.01) { mettiVoce(SA.n); return; }          // grammi proposti: come prima
+  const r = recCibo(dC(), true), key = pid + "." + s; r.s = r.s || {}; const vv = slotDi(r, key);
+  const x = v.it.k ? { k: v.it.k, g: SA.g, man: 1 } : { x: Object.assign({}, v.it.x), g: SA.g, man: 1 };
+  r.s[key] = (vv.some((y) => y.man) ? vv : []).concat([x]);
+  vib(); salva(); chiudi(); tieni(disegna); avvisa("Aggiunto a " + nomeDove());
 }
 function cercaRep(q) {
   q = String(q || "").toLowerCase().trim(); const b = $("rRep"), g = $("gRep"); if (!b || !g) return;
@@ -5488,22 +5638,6 @@ function scegliIngR(n, i, s, k) {
   if (j >= 0) RICETTE[j] = v; else RICETTE.push(v); vib(); apriR(RICETTE.indexOf(v));
 }
 // la scelta dell'alimento a cerchio: gli spicchi sono i reparti, più Cerca e Codice; al centro quanto serve
-function ruotaSlot(pid, s, reps, intro, fine) {
-  const corto0 = (x) => { const n = x.id === "piano" ? "Piano" : x.id === "mio" ? "I tuoi" : x.id === "altro" ? "Altro" : x.nome.split(/,| e /)[0]; return /polvere/i.test(n) ? "Polveri" : n.length > 11 ? n.split(" ")[0] : n; };
-  const W = reps.map((x) => ({ n: corto0(x), js: `scegliSlot('${pid}','${s}',${JSON.stringify(x.id).replace(/"/g, "&quot;")})`, pi: x.id === "piano" }))
-    .concat([{ n: "Cerca", js: "cercaRuota()" }, { n: "Codice", js: `aggiungiCibo('${pid}','${s}')` }]);
-  const N = W.length, A = 360 / N, ro = 132, rin = 56, pt = (r, a) => `${(r * Math.sin(a * Math.PI / 180)).toFixed(1)} ${(-r * Math.cos(a * Math.PI / 180)).toFixed(1)}`;
-  const sp = W.map((w, k) => { const a0 = k * A - A / 2 + 1.2, a1 = (k + 1) * A - A / 2 - 1.2, m = k * A, rot = m > 90 && m < 270 ? m + 180 : m, lp = pt(94, m).split(" ");
-    return `<g class="spA${w.pi ? " pi" : ""}" role="button" tabindex="0" aria-label="${esc(w.n)}" onclick="${w.js}"><path d="M${pt(ro, a0)} A${ro} ${ro} 0 0 1 ${pt(ro, a1)} L${pt(rin, a1)} A${rin} ${rin} 0 0 0 ${pt(rin, a0)} Z"/>
-      <text x="${lp[0]}" y="${lp[1]}" transform="rotate(${rot.toFixed(1)} ${lp[0]} ${lp[1]})" dy="3.5" style="font-size:${N > 9 ? 8.5 : 9.5}px">${esc(w.n.toUpperCase())}</text></g>`; }).join("");
-  const pr = reps.find((x) => x.id === "piano"), T = Math.round(TV);
-  setTimeout(() => { const c = $("ruotaCv"); if (!c) return; const { x, w, h } = prepA(c); animaA((t) => { if (!c.isConnected) return false; x.clearRect(0, 0, w, h); sferaA(x, w / 2, h / 2, 36, t, 0.6, false, 0.9); }); }, 30);
-  return testaFoglio("Scegli " + SEZ[s][3]) + intro + `<div id="gRep"><div class="ruotaA"><svg viewBox="-140 -140 280 280">${sp}</svg><canvas id="ruotaCv"></canvas>
-      <div class="centroR"><b>${s === "v" ? "Libera" : T + " g"}</b><small>${SEZ[s][2]}</small></div></div>
-    ${pr ? `<div class="etiA">Nel tuo piano</div>` + listaV(pr.nn) : ""}</div>
-    <input id="cRep" class="cercaR" placeholder="Cerca in tutti gli alimenti…" autocomplete="off" enterkeyhint="search" oninput="cercaRep(this.value)"><div id="rRep"></div>` + fine;
-}
-function cercaRuota() { const i = $("cRep"); if (!i) return; i.classList.add("su"); i.scrollIntoView({ block: "center", behavior: CALMO ? "auto" : "smooth" }); i.focus(); }
 // scanner: − e + sui grammi (a pezzi se si sa il peso del pezzo), porzione e 100 g con un tocco
 function pmG(d) { const i = $("aG"), v = num(i.value) || 0, st = bozza.pz > 0 ? bozza.pz : v >= 100 ? 10 : 5; i.value = it(Math.max(0, Math.round((v + d * st) * 10) / 10)); bozza.toccato = 1; vib(); }
 function metG(g) { $("aG").value = it(g); bozza.toccato = 1; vib(); }
