@@ -1156,6 +1156,26 @@ body[data-casa] .sAcerca input { background:none !important; border:0 !important
 /* v103: le scritte della sagoma si leggono anche sopra la figura (mani su Fianchi e Vita): contorno scuro sotto il testo */
 svg.corpo .et text { paint-order:stroke; stroke:#06102a; stroke-width:4.5px; stroke-linejoin:round; }
 svg.corpo .en { fill:#cfdcff; }
+/* v109: scritte della sagoma più leggibili; dentro le guide nel nuovo stile */
+svg.corpo .en { fill:#e6edff; font-size:13px; font-weight:600; }
+svg.corpo .ev { font-size:19px; fill:#fff; }
+svg.corpo .eu { fill:#c8d4f6; font-size:11.5px; }
+svg.corpo .et text { stroke:#071433; stroke-width:5px; }
+.guidaA { padding-bottom:10px; }
+.guidaA .indA { margin-top:6px; }
+.guidaA h2 { font-family:system-ui, sans-serif; font-size:11px; font-weight:600; letter-spacing:2.5px; text-transform:uppercase; color:#8EC5FF; margin:24px 2px 8px; }
+.guidaA .card { background:rgba(11,31,77,.45); border:1px solid rgba(142,197,255,.16); border-radius:20px; box-shadow:none; }
+.guidaA .card.fotoTesta { position:relative; min-height:180px; border:0; overflow:hidden; box-shadow:0 0 0 1px rgba(142,197,255,.3), 0 0 26px rgba(142,197,255,.14); background-size:cover; background-position:center; }
+.guidaA .card.fotoTesta::before { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(11,31,77,0) 30%, rgba(11,31,77,.92)); }
+.guidaA .card.fotoTesta { margin-top:12px; } .guidaA .card.fotoTesta span { z-index:1; } .guidaA .card.fotoTesta b { font-family:var(--tit); color:#fff; }
+.guidaA .card.esito { border-color:rgba(255,224,178,.4); background:rgba(255,224,178,.07); } .guidaA .card.esito b { color:#FFE0B2; }
+.guidaA .card.esito.verde { border-color:rgba(142,197,255,.4); background:rgba(142,197,255,.07); } .guidaA .card.esito.verde b { color:#8EC5FF; }
+.guidaA .fig img, .guidaA .demo { border-radius:18px; box-shadow:0 0 0 1px rgba(142,197,255,.25); }
+.guidaA ol.piano li { border-color:rgba(142,197,255,.1); } .guidaA strong { color:#FFE0B2; font-weight:600; }
+.guidaA table th { color:#8EC5FF; } .guidaA table td, .guidaA table th { border-color:rgba(142,197,255,.12); }
+.guidaA .fonti summary { color:#8EC5FF; }
+.guidaA i.mini { border-radius:50%; box-shadow:0 0 0 1.5px rgba(142,197,255,.3); }
+.guidaA .tre3c button, .guidaA .g2 button { border-color:rgba(142,197,255,.3); }
 /* v108: Storico, Progressi, Guide di Allenamento */
 .titA { font-family:var(--tit); font-size:30px; color:#fff; margin:10px 0 2px; letter-spacing:-.4px; } .sotA { font-size:13.5px; color:#a8b5dc; margin:2px 0 8px; }
 .proA .indA, .proA > .indA { margin-top:6px; }
@@ -1651,7 +1671,7 @@ let sub = null, schedaSel = null;
 function apriSub(s) { if (!s) { pastoAperto = undefined; giornoS = giornoC = null; if (sezA !== "home") s = sezA === "nut" ? "cibo" : "scheda"; }
   if (s === "scheda") sezA = "all"; else if (["cibo", "spesa", "prep", "integ", "piano", "ricette"].includes(s)) sezA = "nut";
   sub = s; schedaSel = null; disegna(); window.scrollTo(0, 0); }
-function vAllena() { return S.corso ? vSeduta() : sezA === "home" ? vSelettore() : sub === "scheda" ? vScheda() : sub === "cibo" ? vCibo() : sub === "spesa" ? vSpesa() : sub === "prep" ? (sezA === "nut" ? vRicette("piatti") : vPrep()) : sub === "ricette" ? vRicette("cucino") : sub === "integ" ? vInteg() : sub === "piano" ? vPianoA() : vHome(); }
+function vAllena() { return S.corso ? vSeduta() : sezA === "home" ? vSelettore() : sub === "scheda" ? vScheda() : sub === "cibo" ? vCibo() : sub === "spesa" ? vSpesa() : sub === "prep" ? (sezA === "nut" ? vRicette("piatti") : vPrep()) : sub === "ricette" ? vRicette("cucino") : sub === "integ" ? vInteg() : sub === "piano" ? vPianoA() : sub === "guida" ? vGuidaN() : vHome(); }
 function quadro() {
   const d = oggi(), f = fase(d), dow = (new Date(d + "T12:00").getDay() + 6) % 7, lun = meno(d, dow), domenica = meno(lun, -6);
   const fatte = {}; let sett = 0;       // sedute di pesi salvate questa settimana: è così che l'app sa se ti sei allenato
@@ -3966,7 +3986,8 @@ const OMINO = {
 const omino = (k) => `<svg viewBox="0 0 160 260">${OMINO[k]}</svg>`;
 /* La voce "Guide" della barra: un indice, e dentro le singole guide. Per aggiungerne una: una riga in GUIDE e la sua funzione. */
 let guida = null;
-function apriGuida(g) { guida = g; disegna(); window.scrollTo(0, 0); }
+function apriGuida(g) { if (sezA === "nut") { guida = g; sub = g ? "guida" : "piano"; tab = "allena"; disegna(); window.scrollTo(0, 0); return; }      // v109: le guide sul cibo stanno in Nutrizione → Il tuo piano
+  guida = g; disegna(); window.scrollTo(0, 0); }
 const GUIDE = [
   ["addome", "Addome", "Il percorso per averlo forte e visibile, in tre tappe", '<path d="M8 3h8v18H8zM8 9h8M8 15h8M12 3v18"/>', "img/es/crunch-cavo-2.jpg"],
   ["trazioni", "Trazioni", "I tre esercizi alla sbarra, con disegni, errori e test", '<path d="M3 4h18M7 4v5M17 4v5M7 9c0 3 2 4 5 4s5-1 5-4M12 13v8"/>', "img/es/negative-1.jpg"],
@@ -3978,6 +3999,10 @@ const GUIDE = [
 ];
 function vTecnica() {
   if (sezA === "all" && !guida) return vGuideA();      // v108: Arise
+  if (sezA === "all") return `<div class="nutA guidaA">${vTecnicaG()}</div>`;      // v109: dentro le guide, nuovo stile
+  return vTecnicaG();
+}
+function vTecnicaG() {
   if (guida === "trazioni") return vTrazioni();
   if (guida === "esercizi") return vEsercizi();
   if (guida === "sigle") return vSigle();
@@ -3989,7 +4014,7 @@ function vTecnica() {
     GUIDE.map((g) => `<button class="blocco" onclick="apriGuida('${g[0]}')">${g[4] ? `<i class="th" style="background-image:url(${g[4]})"></i>` : `<i><svg viewBox="0 0 24 24">${g[3]}</svg></i>`}<span><b>${g[1]}</b><small>${g[2]}</small></span><em>›</em></button>`).join("");
 }
 const fotoGuida = (img, t, s) => `<div class="card fotoTesta" style="background-image:url(${img})"><span><b>${t}</b><small>${s}</small></span></div>`;
-const testaGuida = (t) => `<div class="riga testata">${freccia("apriGuida(null)")}<div><div class="sopra">Guide</div><h1>${t}</h1></div></div>`;
+const testaGuida = (t) => sezA === "all" || sezA === "nut" ? `<button class="indA" onclick="apriGuida(null)">‹ ${sezA === "nut" ? "Il tuo piano" : "Guide"}</button><h1 class="titA">${t}</h1>` : `<div class="riga testata">${freccia("apriGuida(null)")}<div><div class="sopra">Guide</div><h1>${t}</h1></div></div>`;
 function vEsercizi() {
   let h = testaGuida("Esercizi") + fotoGuida("img/es/panca-piana-man-1.jpg", "Tutti gli esercizi della scheda", "Foto, come si fa, dove sentirlo") + `<p class="muto">Tocca un esercizio per aprire la sua spiegazione.</p>`; const visti = {};
   for (const k of ["A", "B", "C", "M", "F"]) {
@@ -4844,7 +4869,7 @@ const COL_MIS = CORPO.flatMap(vociMis), CHIAVI_MIS = COL_MIS.map((c) => c[0]);
 const ultimaMis = (k) => { const d = ultimoCon(k); return d ? { d, v: S.diario[d][k] } : null; };
 const ultimaCorpo = () => CHIAVI_MIS.filter((k) => k !== "vita").map((k) => ultimoCon(k)).filter(Boolean).sort().pop() || null;
 function figuraCorpo() {
-  const OX = 80, W = 360, G = SAGOMA, a = G.a;
+  const OX = 110, W = 420, G = SAGOMA, a = G.a;      // v109: 60 in più di larghezza, le scritte non cadono più sulla figura
   let dietro = "", davanti = "", eti = "";
   // l'anello: dietro la figura la metà lontana, davanti la metà vicina, come un bracciale intorno al corpo
   const anello = (m, sx, k, kt) => {
@@ -4871,8 +4896,11 @@ function figuraCorpo() {
       <filter id="cIn" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur in="SourceAlpha" stdDeviation="4.5" result="b"/>
         <feComposite in="SourceAlpha" in2="b" operator="arithmetic" k2="1" k3="-1" result="bordo"/><feFlood flood-color="#2a3285" flood-opacity=".7"/>
         <feComposite in2="bordo" operator="in" result="ombra"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="ombra"/></feMerge></filter>
-      <clipPath id="cClip"><rect x="${OX - 22}" y="0" width="244" height="436" rx="22"/></clipPath></defs>
-    <image href="${PRE_R}img/corpo-${APP.donna ? "donna" : "uomo"}.jpg" x="${OX - 22}" y="0" width="244" height="436" preserveAspectRatio="xMidYMid slice" clip-path="url(#cClip)"/>
+      <linearGradient id="cMx" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000"/><stop offset=".2" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+      <linearGradient id="cMy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000"/><stop offset=".05" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
+      <mask id="cMyM" maskContentUnits="userSpaceOnUse"><rect x="${OX - 22}" y="0" width="244" height="436" fill="url(#cMy)"/></mask>
+      <mask id="cMask" maskContentUnits="userSpaceOnUse"><rect x="${OX - 22}" y="0" width="244" height="436" fill="url(#cMx)" mask="url(#cMyM)"/></mask></defs>
+    <image href="${PRE_R}img/corpo-${APP.donna ? "donna" : "uomo"}.jpg" x="${OX - 22}" y="0" width="244" height="436" preserveAspectRatio="xMidYMid slice" mask="url(#cMask)"/>
     ${dietro}
     ${davanti}${eti}</svg>`;
 }
@@ -5870,7 +5898,7 @@ const VOCE_A = {
 };
 function voceAttiva() {
   if (tab === "storico") return "storico"; if (tab === "diario") return "progressi"; if (tab === "tecnica") return "guide";
-  if (tab === "allena") { if (S.corso || sub === "scheda") return "scheda"; if (sub === "cibo" || sub === "integ" || sub === "piano") return "oggi"; if (sub === "prep" || sub === "ricette") return "ricette"; if (sub === "spesa") return "dispensa"; }
+  if (tab === "allena") { if (S.corso || sub === "scheda") return "scheda"; if (sub === "cibo" || sub === "integ" || sub === "piano" || sub === "guida") return "oggi"; if (sub === "prep" || sub === "ricette") return "ricette"; if (sub === "spesa") return "dispensa"; }
   return null;
 }
 function vaiVoce(k) {
@@ -6228,7 +6256,8 @@ function vPianoA() {
     <ul class="intA">${int.map((f) => { const sel = !!(r.f && r.f["int:" + f[0]]);
       return `<li class="${sel ? "on" : ""}" role="checkbox" aria-checked="${sel}" onclick="spuntaF('int:${f[0]}')"><i class="chkA"></i><span><b>${f[1]}</b><small>${f[2]}</small></span><button class="info" aria-label="Spiegazione" onclick="event.stopPropagation();infoInt('${f[0]}')">i</button></li>`; }).join("")}</ul>
     <button class="linkA" onclick="apriSub('integ')">Come prenderli e cosa non serve ›</button>
-    <p class="muto conta">${APP.notaInt}</p>` : ""}</div>`;
+    <p class="muto conta">${APP.notaInt}</p>` : ""}
+    <div class="etiA">Guide</div><ul class="guL">${GUIDE.filter((g) => GUIDE_CIBO.includes(g[0])).map((g) => `<li onclick="apriGuida('${g[0]}')"><i style="background-image:url(${g[4]})"></i><span><b>${g[1]}</b><small>${g[2]}</small></span><em>›</em></li>`).join("")}</ul></div>`;
 }
 
 /* ============ v80: NUTRIZIONE · RICETTE, SCELTA A CERCHIO, SCANNER, IN CASA, STORICO ============
@@ -6436,9 +6465,11 @@ function vForzaA() {
     ${rf.length ? `<ul class="recFA">${rf.map((x) => `<li><i class="${x.nuovo ? "on" : ""}">★</i><span><b>${esc(x.nome)}</b><small>${x.n} ${x.n === 1 ? "seduta" : "sedute"}${x.nuovo ? " · record questa settimana" : ""}</small></span><em>${it(x.best.kg)} kg × ${x.best.rip}</em><s class="${x.dk > 0 ? "su" : ""}">${x.n > 1 ? (x.dk > 0 ? "+" + it(x.dk) : x.dk < 0 ? it(x.dk) : "=") : ""}</s></li>`).join("")}</ul>` : `<p class="muto">I record compaiono dalla prima seduta con i pesi.</p>`}
     <div class="andA">${andamenti()}</div></div>`;
 }
+const GUIDE_CIBO = ["confez", "cambi"];      // v109: in Arise stanno in Nutrizione → Il tuo piano, non tra le guide di Allenamento
+function vGuidaN() { return `<div class="nutA guidaA">${guida === "confez" ? vConfez() : guida === "cambi" ? vCambi() : vPianoA()}</div>`; }
 function vGuideA() {
   return `<div class="nutA guA"><h1 class="titA">Guide</h1><p class="sotA">Da leggere prima o durante la seduta</p>
-    <ul class="guL">${GUIDE.map((g) => `<li onclick="apriGuida('${g[0]}')"><i ${g[4] ? `style="background-image:url(${g[4]})"` : ""}>${g[4] ? "" : `<svg viewBox="0 0 24 24">${g[3]}</svg>`}</i><span><b>${g[1]}</b><small>${g[2]}</small></span><em>›</em></li>`).join("")}</ul></div>`;
+    <ul class="guL">${GUIDE.filter((g) => !GUIDE_CIBO.includes(g[0])).map((g) => `<li onclick="apriGuida('${g[0]}')"><i ${g[4] ? `style="background-image:url(${g[4]})"` : ""}>${g[4] ? "" : `<svg viewBox="0 0 24 24">${g[3]}</svg>`}</i><span><b>${g[1]}</b><small>${g[2]}</small></span><em>›</em></li>`).join("")}</ul></div>`;
 }
 
 /* ============ TASTO INDIETRO DEL TELEFONO ============
@@ -6453,7 +6484,7 @@ function passoIndietro() {
   if (tab === "diario" && vistaFoto) { chiudiFoto(); return true; }
   if (tab === "diario" && progA) { apriProg(null); return true; }
   if (sezA === "home") return false;
-  if (tab === "allena" && (sub === "piano" || sub === "integ")) { apriSub(sub === "integ" ? "piano" : "cibo"); return true; }     // v79: Integratori → Il tuo piano → Oggi
+  if (tab === "allena" && (sub === "piano" || sub === "integ" || sub === "guida")) { if (sub === "guida") guida = null; apriSub(sub === "piano" ? "cibo" : "piano"); return true; }     // v79: Integratori → Il tuo piano → Oggi
   const z = SEZA[sezA];      // v78: da una voce della barra si torna alla prima voce della sezione, da lì alla home
   if (voceAttiva() !== z.radice) { vaiVoce(z.radice); return true; }
   aHome(); return true;
@@ -6468,7 +6499,7 @@ function livelli() {
   if (tab === "tecnica" && guida) n++;
   if (tab === "diario" && vistaFoto) n++;
   if (tab === "diario" && progA && !vistaFoto) n++;
-  if (tab === "allena" && !S.corso && sezA === "nut") n += sub === "piano" ? 1 : sub === "integ" ? 2 : 0;
+  if (tab === "allena" && !S.corso && sezA === "nut") n += sub === "piano" ? 1 : sub === "integ" || sub === "guida" ? 2 : 0;
   if (doveSu) n++;
   if (foglioSu) n += Math.max(1, foglioLiv);
   return n;
